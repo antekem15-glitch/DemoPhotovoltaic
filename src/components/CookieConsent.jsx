@@ -11,8 +11,18 @@ export default function CookieConsent({ forceOpen, onCloseForce }) {
   useEffect(() => {
     const existing = getStoredConsent()
     if (!existing) {
-      const timer = setTimeout(() => setVisible(true), 150)
-      return () => clearTimeout(timer)
+      const revealBanner = () => setVisible(true)
+      const timer = setTimeout(revealBanner, 1800)
+      window.addEventListener('pointerdown', revealBanner, { once: true })
+      window.addEventListener('keydown', revealBanner, { once: true })
+      window.addEventListener('scroll', revealBanner, { once: true, passive: true })
+
+      return () => {
+        clearTimeout(timer)
+        window.removeEventListener('pointerdown', revealBanner)
+        window.removeEventListener('keydown', revealBanner)
+        window.removeEventListener('scroll', revealBanner)
+      }
     }
     setAnalytics(existing.analytics)
     setMarketing(existing.marketing)
