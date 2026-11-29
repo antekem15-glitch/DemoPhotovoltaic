@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 
 const NAV_ITEMS = [

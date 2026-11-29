@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { applyConsentPreferences, getStoredConsent } from '../lib/consentManager'
 
 export default function CookieConsent({ forceOpen, onCloseForce }) {

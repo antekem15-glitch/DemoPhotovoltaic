@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 import { trackEvent } from '../lib/consentManager'
 

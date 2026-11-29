@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 
 export default function Footer({ onOpenCookieSettings }) {

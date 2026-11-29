@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import LeadForm from '../components/LeadForm'
 import SystemEstimator from '../components/SystemEstimator'
 import { SITE_CONFIG } from '../data/siteConfig'
