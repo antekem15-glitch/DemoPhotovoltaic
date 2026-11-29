@@ -60,7 +60,7 @@ export default function CookieConsent({ forceOpen, onCloseForce }) {
   }
 
   return (
-    <aside
+    <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="cookie-consent-title"
@@ -166,6 +166,6 @@ export default function CookieConsent({ forceOpen, onCloseForce }) {
           </div>
         )}
       </div>
-    </aside>
+    </div>
   )
 }
