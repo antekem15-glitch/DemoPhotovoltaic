@@ -130,7 +130,7 @@ export default function SystemEstimator({ onSelectProfile }) {
         </div>
         <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
           <span className="text-xs font-bold uppercase text-slate-600">Grid &amp; Grant Path</span>
-          <p className="mt-1 text-sm font-bold text-[#059669]">
+          <p className="mt-1 text-sm font-bold text-[#047857]">
             {activeProfile.gridApplication}
           </p>
         </div>

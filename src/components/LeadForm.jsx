@@ -142,7 +142,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
       {/* Progress Indicator */}
       <div className="mb-6 flex items-center justify-between border-b-2 border-slate-200 pb-4">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#059669]">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#047857]">
             Step {step} of 2
           </span>
           <h2 className="text-xl font-extrabold text-[#1E293B]">
