@@ -17,7 +17,7 @@ export default function Header() {
       {/* Skip-to-Content Link for WCAG 2.1 AA */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-[#EA580C] focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-[#C2410C] focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
       >
         Skip to main content
       </a>
@@ -81,7 +81,7 @@ export default function Header() {
 
           <Link
             to="/quote"
-            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
+            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
           >
             Check Eircode &amp; Quote
           </Link>
@@ -129,7 +129,7 @@ export default function Header() {
               <Link
                 to="/quote"
                 onClick={() => setMobileOpen(false)}
-                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-5 py-3 text-base font-extrabold text-white"
+                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-3 text-base font-extrabold text-white"
               >
                 Check Eircode &amp; Request Quote
               </Link>

@@ -82,7 +82,7 @@ export default function SolutionsPage() {
             <div className="mt-8 pt-4">
               <Link
                 to="/quote"
-                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
+                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
               >
                 Request Site Survey for This System
               </Link>

@@ -45,7 +45,7 @@ export default function ProcessGrantsPage() {
       <div className="mt-10">
         <Link
           to="/quote"
-          className="inline-flex min-h-[56px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-8 py-3.5 text-base font-extrabold text-white hover:bg-[#C2410C]"
+          className="inline-flex min-h-[56px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-8 py-3.5 text-base font-extrabold text-white hover:bg-[#9A3412]"
         >
           Start Your Eircode &amp; MPRN Eligibility Check →
         </Link>

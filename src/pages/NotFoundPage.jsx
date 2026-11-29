@@ -13,7 +13,7 @@ export default function NotFoundPage() {
       <div className="mt-8">
         <Link
           to="/"
-          className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3 text-sm font-extrabold text-white"
+          className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3 text-sm font-extrabold text-white"
         >
           Return to Homepage
         </Link>

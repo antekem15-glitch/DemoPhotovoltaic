@@ -149,7 +149,7 @@ export default function SystemEstimator({ onSelectProfile }) {
               roofType,
             })
           }
-          className="min-h-[56px] shrink-0 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
+          className="min-h-[56px] shrink-0 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
         >
           Lock Spec &amp; Check Eircode →
         </button>

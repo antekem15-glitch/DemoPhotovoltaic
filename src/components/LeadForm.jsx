@@ -234,7 +234,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#C2410C]"
+                className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
               >
                 Verify Eircode &amp; Continue →
               </button>
@@ -380,7 +380,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Submitting Request...' : 'Request Technical Survey & Quote'}
               </button>

@@ -11,11 +11,11 @@ export default function CookieConsent({ forceOpen, onCloseForce }) {
   useEffect(() => {
     const existing = getStoredConsent()
     if (!existing) {
-      setVisible(true)
-    } else {
-      setAnalytics(existing.analytics)
-      setMarketing(existing.marketing)
+      const timer = setTimeout(() => setVisible(true), 150)
+      return () => clearTimeout(timer)
     }
+    setAnalytics(existing.analytics)
+    setMarketing(existing.marketing)
   }, [])
 
   useEffect(() => {
