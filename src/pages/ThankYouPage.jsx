@@ -9,7 +9,7 @@ export default function ThankYouPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
       <section className="rounded-sm border-2 border-[#1E293B] bg-white p-8 shadow-sm">
-        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#059669]">
+        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
           Enquiry Logged &amp; Routed
         </span>
 

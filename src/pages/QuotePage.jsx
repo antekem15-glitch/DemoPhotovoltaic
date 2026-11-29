@@ -6,7 +6,7 @@ export default function QuotePage() {
     <div className="mx-auto max-w-6xl px-4 py-14">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#059669]">
+          <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
             Direct Engineering Desk
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B]">

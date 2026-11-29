@@ -55,7 +55,7 @@ src/
   data/
     siteConfig.js
   lib/
-    analytics.js
+    consentManager.js
   pages/
     AccessibilityPage.jsx
     HomePage.jsx
@@ -294,7 +294,7 @@ export default async function handler(req, res) {
 <file path="src/components/CookieConsent.jsx">
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { applyConsentPreferences, getStoredConsent } from '../lib/analytics'
+import { applyConsentPreferences, getStoredConsent } from '../lib/consentManager'
 
 export default function CookieConsent({ forceOpen, onCloseForce }) {
   const [visible, setVisible] = useState(false)
@@ -721,7 +721,7 @@ export default function Header() {
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SITE_CONFIG } from '../data/siteConfig'
-import { trackEvent } from '../lib/analytics'
+import { trackEvent } from '../lib/consentManager'
 
 const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
 
@@ -1118,7 +1118,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
 
 <file path="src/components/SystemEstimator.jsx">
 import { useState } from 'react'
-import { trackEvent } from '../lib/analytics'
+import { trackEvent } from '../lib/consentManager'
 
 const PROPERTY_PROFILES = [
   {
@@ -1302,7 +1302,7 @@ export const SITE_CONFIG = {
 }
 </file>
 
-<file path="src/lib/analytics.js">
+<file path="src/lib/consentManager.js">
 const CONSENT_STORAGE_KEY = 'egs_ie_cookie_consent_v1'
 
 export function getStoredConsent() {
@@ -2009,7 +2009,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import CookieConsent from './components/CookieConsent'
 import Footer from './components/Footer'
 import Header from './components/Header'
-import { initConsentModeDefault } from './lib/analytics'
+import { initConsentModeDefault } from './lib/consentManager'
 import AccessibilityPage from './pages/AccessibilityPage'
 import HomePage from './pages/HomePage'
 import LegalNoticePage from './pages/LegalNoticePage'

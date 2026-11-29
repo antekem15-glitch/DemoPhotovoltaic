@@ -43,7 +43,7 @@ export default function SolutionsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-14">
       <div className="max-w-3xl">
-        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#059669]">
+        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
           Hardware &amp; Engineering Scope
         </span>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
@@ -61,7 +61,7 @@ export default function SolutionsPage() {
             className="flex flex-col justify-between rounded-sm border-2 border-[#1E293B] bg-white p-6"
           >
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#059669]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
                 {pkg.audience}
               </span>
               <h2 className="mt-2 text-xl font-extrabold text-[#1E293B]">{pkg.name}</h2>
@@ -72,7 +72,7 @@ export default function SolutionsPage() {
               <ul className="mt-5 space-y-3 text-sm text-slate-700">
                 {pkg.specs.map((spec) => (
                   <li key={spec} className="flex items-start gap-2.5">
-                    <span className="mt-1 h-2 w-2 shrink-0 bg-[#059669]" aria-hidden="true" />
+                    <span className="mt-1 h-2 w-2 shrink-0 bg-[#047857]" aria-hidden="true" />
                     <span>{spec}</span>
                   </li>
                 ))}

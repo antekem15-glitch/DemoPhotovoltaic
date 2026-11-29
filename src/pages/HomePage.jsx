@@ -57,7 +57,7 @@ export default function HomePage() {
           {/* Left 7 Cols: Value Proposition & Operational Proof */}
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E293B]">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" aria-hidden="true" />
               Ireland Solar PV · Battery · EV Systems
             </div>
 
@@ -85,7 +85,7 @@ export default function HomePage() {
               </div>
               <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
                 <span className="block text-xs font-bold uppercase text-slate-600">Service Coverage</span>
-                <span className="mt-1 block text-base font-extrabold text-[#059669]">
+                <span className="mt-1 block text-base font-extrabold text-[#047857]">
                   26 Counties (ROI)
                 </span>
               </div>
@@ -134,7 +134,7 @@ export default function HomePage() {
                 key={item.title}
                 className="rounded-sm border-2 border-[#1E293B] bg-white p-6"
               >
-                <div className="mb-3 h-2 w-12 bg-[#059669]" aria-hidden="true" />
+                <div className="mb-3 h-2 w-12 bg-[#047857]" aria-hidden="true" />
                 <h3 className="text-lg font-extrabold text-[#1E293B]">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.detail}</p>
               </article>

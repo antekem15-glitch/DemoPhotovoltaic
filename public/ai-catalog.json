@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.org",
+  "version": "1.0.0",
+  "provider": {
+    "name": "Emerald Grid Solar [DEMO]",
+    "jurisdiction": "IE",
+    "url": "https://demophotovoltaic.vercel.app"
+  },
+  "resources": [
+    {
+      "id": "home",
+      "name": "Solar PV & Battery Overview",
+      "url": "https://demophotovoltaic.vercel.app/",
+      "type": "webpage"
+    },
+    {
+      "id": "solutions",
+      "name": "Residential & Commercial Solar Specifications",
+      "url": "https://demophotovoltaic.vercel.app/solutions",
+      "type": "catalog"
+    },
+    {
+      "id": "process-grants",
+      "name": "SEAI Grants & ESB Networks NC6/NC7 Process",
+      "url": "https://demophotovoltaic.vercel.app/process-grants",
+      "type": "documentation"
+    },
+    {
+      "id": "quote-form",
+      "name": "Eircode Solar Feasibility & Survey Request",
+      "url": "https://demophotovoltaic.vercel.app/quote",
+      "type": "lead_capture"
+    }
+  ]
+}
