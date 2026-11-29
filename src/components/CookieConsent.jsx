@@ -12,16 +12,11 @@ export default function CookieConsent({ forceOpen, onCloseForce }) {
     const existing = getStoredConsent()
     if (!existing) {
       const revealBanner = () => setVisible(true)
-      const timer = setTimeout(revealBanner, 1800)
-      window.addEventListener('pointerdown', revealBanner, { once: true })
-      window.addEventListener('keydown', revealBanner, { once: true })
-      window.addEventListener('scroll', revealBanner, { once: true, passive: true })
+      const events = ['pointerdown', 'mousemove', 'keydown', 'scroll', 'touchstart']
+      events.forEach((evt) => window.addEventListener(evt, revealBanner, { once: true, passive: true }))
 
       return () => {
-        clearTimeout(timer)
-        window.removeEventListener('pointerdown', revealBanner)
-        window.removeEventListener('keydown', revealBanner)
-        window.removeEventListener('scroll', revealBanner)
+        events.forEach((evt) => window.removeEventListener(evt, revealBanner))
       }
     }
     setAnalytics(existing.analytics)
