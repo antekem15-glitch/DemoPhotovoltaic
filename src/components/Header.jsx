@@ -6,7 +6,8 @@ const NAV_ITEMS = [
   { to: '/', label: 'Overview' },
   { to: '/solutions', label: 'Solutions' },
   { to: '/process-grants', label: 'SEAI & ESB Process' },
-  { to: '/legal-notice', label: 'Accreditations & Legal' },
+  { to: '/team', label: 'Team' },
+  { to: '/legal-notice', label: 'Legal' },
 ]
 
 export default function Header() {
