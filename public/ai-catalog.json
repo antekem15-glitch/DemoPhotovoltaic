@@ -8,6 +8,12 @@
   },
   "resources": [
     {
+    "id": "team",
+    "name": "In-House Irish Engineering & Roofing Team",
+    "url": "https://demophotovoltaic.vercel.app/team",
+    "type": "webpage"
+    },
+    {
       "id": "home",
       "name": "Solar PV & Battery Overview",
       "url": "https://demophotovoltaic.vercel.app/",

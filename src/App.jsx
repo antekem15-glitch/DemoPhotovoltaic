@@ -6,6 +6,7 @@ import { initConsentModeDefault } from './lib/consentManager'
 import { RouterProvider, useLocation } from './lib/router'
 import HomePage from './pages/HomePage'
 
+const TeamPage = lazy(() => import('./pages/TeamPage'))
 const SolutionsPage = lazy(() => import('./pages/SolutionsPage'))
 const ProcessGrantsPage = lazy(() => import('./pages/ProcessGrantsPage'))
 const QuotePage = lazy(() => import('./pages/QuotePage'))
@@ -21,6 +22,8 @@ function AppRoutes() {
   switch (pathname) {
     case '/':
       return <HomePage />
+      case '/team':
+  return <TeamPage />
     case '/solutions':
       return <SolutionsPage />
     case '/process-grants':

@@ -7,6 +7,7 @@
 - [Residential & Commercial Systems](https://demophotovoltaic.vercel.app/solutions): Hardware specifications for single-phase homes, EV/heat-pump bundles, and 3-phase agricultural/commercial arrays.
 - [SEAI Grants & ESB Networks Process](https://demophotovoltaic.vercel.app/process-grants): Chronological rules for SEAI grant approval, ESB Networks NC6/NC7 micro-generation notifications, and Clean Export Guarantee (CEG).
 - [Request Technical Survey](https://demophotovoltaic.vercel.app/quote): Direct Eircode qualification and fixed-price survey request form.
+- [Engineering & Installation Team](https://demophotovoltaic.vercel.app/team): Safe Electric / RECI engineers, SEAI grant specialists, and in-house roofing leads.
 
 ## Governance & Legal (Republic of Ireland)
 - [Legal Notice & Company Information](https://demophotovoltaic.vercel.app/legal-notice): Companies Act 2014 & E-Commerce Regulations 2003 disclosures.

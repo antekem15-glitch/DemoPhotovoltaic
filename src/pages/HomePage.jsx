@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from '../lib/router'
 import LeadForm from '../components/LeadForm'
+import PhotoSlot from '../components/PhotoSlot'
 import SystemEstimator from '../components/SystemEstimator'
-import { REFERENCE_PROJECTS, SITE_CONFIG, TEAM_MEMBERS } from '../data/siteConfig'
+import { REFERENCE_PROJECTS, SITE_CONFIG, TEAM_MEMBERS, TESTIMONIALS } from '../data/siteConfig'
 
 const TRUST_PILLARS = [
   {
@@ -34,6 +35,24 @@ const PROCESS_STEPS = [
     step: '03',
     title: 'Installation, Safe Electric Cert & SEAI Sign-Off',
     body: 'Turnkey roof mounting, hybrid inverter commissioning, RECI certificate issuance, and SEAI grant documentation pack.',
+  },
+]
+
+const COVERAGE_PROVINCES = [
+  {
+    province: 'Leinster (HQ Hub — Dublin 12)',
+    counties: 'Dublin, Wicklow, Kildare, Meath, Louth, Wexford, Kilkenny, Carlow, Laois, Offaly, Westmeath, Longford',
+    sla: 'On-site survey within 3–5 business days',
+  },
+  {
+    province: 'Munster Regional Desk',
+    counties: 'Cork, Limerick, Tipperary, Waterford, Kerry, Clare',
+    sla: 'Weekly regional engineering & installation crews',
+  },
+  {
+    province: 'Connacht & Ulster (ROI)',
+    counties: 'Galway, Mayo, Sligo, Roscommon, Leitrim, Donegal, Cavan, Monaghan',
+    sla: 'Scheduled residential & agricultural 3-phase surveys',
   },
 ]
 
@@ -147,20 +166,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* RECENT IRISH INSTALLATIONS (Archetyp C Regional Reference Proof) */}
+      {/* RECENT IRISH INSTALLATIONS WITH BEFORE/AFTER PHOTO SLOTS */}
       <section aria-labelledby="projects-heading" className="border-b-2 border-slate-200 bg-white py-16">
         <div className="mx-auto max-w-6xl px-4">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div>
               <span className="inline-block rounded-sm bg-emerald-100 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-                Regional Track Record (Sample Builds)
+                Before &amp; After Installation Slots (Sample Builds)
               </span>
               <h2 id="projects-heading" className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
                 Recent Irish Rooftop &amp; Grid Commissioning Profiles
               </h2>
             </div>
-            <p className="text-xs text-slate-600">
-              Replace with client-approved site photography (.webp, fixed aspect ratio) prior to live launch.
+            <p className="text-xs font-medium text-slate-600">
+              Dashed slots indicate client-supplied before/after site photography (.webp, 4:3).
             </p>
           </div>
 
@@ -168,18 +187,36 @@ export default function HomePage() {
             {REFERENCE_PROJECTS.map((project) => (
               <article
                 key={project.location}
-                className="flex flex-col justify-between rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6"
+                className="flex flex-col justify-between rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-5"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#047857]">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <PhotoSlot
+                      src={project.beforePhotoUrl}
+                      alt={`Before solar installation at ${project.location}`}
+                      label={project.beforeLabel}
+                      aspect="aspect-[4/3]"
+                      tone="neutral"
+                    />
+                    <PhotoSlot
+                      src={project.afterPhotoUrl}
+                      alt={`Completed solar PV array at ${project.location}`}
+                      label={project.afterLabel}
+                      aspect="aspect-[4/3]"
+                      tone="success"
+                    />
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 text-xs font-bold text-[#047857]">
                     <span>{project.location}</span>
                   </div>
-                  <p className="mt-1 text-xs font-semibold text-slate-600">{project.category}</p>
-                  <h3 className="mt-3 text-base font-extrabold text-[#1E293B] tabular-nums">
+                  <p className="mt-0.5 text-xs font-semibold text-slate-600">{project.category}</p>
+                  <h3 className="mt-2.5 text-base font-extrabold text-[#1E293B] tabular-nums">
                     {project.spec}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-700">{project.summary}</p>
                 </div>
+
                 <div className="mt-5 border-t border-slate-300 pt-3 text-xs font-bold text-[#1E293B]">
                   {project.gridStatus}
                 </div>
@@ -189,8 +226,62 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* IN-HOUSE IRISH ENGINEERING TEAM + SPATIALLY COUPLED TRUST BADGES */}
-      <section aria-labelledby="team-heading" className="border-b-2 border-slate-200 bg-[#F8FAFC] py-16">
+      {/* TESTIMONIALS (Omnibus-Compliant Initials Avatars + Verified System Specs) */}
+      <section aria-labelledby="testimonials-heading" className="border-b-2 border-slate-200 bg-[#F8FAFC] py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
+            <div>
+              <span className="inline-block rounded-sm bg-emerald-100 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
+                Homeowner &amp; Agri Feedback (Illustrative Demo)
+              </span>
+              <h2 id="testimonials-heading" className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
+                Verified Commissioning Feedback Across Ireland
+              </h2>
+            </div>
+            <p className="text-xs text-slate-600">
+              Replace with client-authorised customer reviews prior to live deployment.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {TESTIMONIALS.map((item) => (
+              <blockquote
+                key={item.name}
+                className="flex flex-col justify-between rounded-sm border-2 border-[#1E293B] bg-white p-6"
+              >
+                <div>
+                  <span className="inline-block rounded-sm border border-slate-300 bg-[#F8FAFC] px-2.5 py-1 text-xs font-bold text-[#1E293B] tabular-nums">
+                    {item.systemSpec}
+                  </span>
+                  <p className="mt-4 text-sm leading-relaxed text-slate-800">
+                    “{item.quote}”
+                  </p>
+                </div>
+
+                <footer className="mt-6 flex items-center gap-3 border-t border-slate-200 pt-4">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#047857] font-mono text-xs font-extrabold text-white"
+                  >
+                    {item.initials}
+                  </div>
+                  <div>
+                    <cite className="block not-italic text-sm font-extrabold text-[#1E293B]">
+                      {item.name}
+                    </cite>
+                    <span className="block text-xs font-medium text-slate-600">
+                      {item.location} · {item.verification}
+                    </span>
+                  </div>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* IN-HOUSE IRISH ENGINEERING TEAM WITH PHOTO SLOTS + SPATIALLY COUPLED TRUST BADGES */}
+      <section aria-labelledby="team-heading" className="border-b-2 border-slate-200 bg-white py-16">
         <div className="mx-auto max-w-6xl px-4">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div>
@@ -202,14 +293,19 @@ export default function HomePage() {
               </h2>
             </div>
 
-            {/* Trust Badges spatially coupled directly next to Team Cards */}
-            <div className="flex flex-wrap gap-2 text-xs font-extrabold text-[#1E293B]">
-              <span className="rounded-sm border-2 border-[#1E293B] bg-white px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#1E293B]">
+              <span className="rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] px-3 py-1.5">
                 {SITE_CONFIG.seaiRegistrationId}
               </span>
-              <span className="rounded-sm border-2 border-[#1E293B] bg-white px-3 py-1.5">
+              <span className="rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] px-3 py-1.5">
                 {SITE_CONFIG.safeElectricId}
               </span>
+              <Link
+                to="/team"
+                className="rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-3 py-1.5 text-white hover:bg-slate-800"
+              >
+                Full Team &amp; Credentials →
+              </Link>
             </div>
           </div>
 
@@ -217,26 +313,120 @@ export default function HomePage() {
             {TEAM_MEMBERS.map((member) => (
               <article
                 key={member.name}
-                className="rounded-sm border-2 border-[#1E293B] bg-white p-6"
+                className="rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6"
               >
                 <div className="flex items-center gap-4">
-                  <div
-                    aria-hidden="true"
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#1E293B] font-mono text-base font-extrabold text-white"
-                  >
-                    {member.initials}
+                  <div className="h-16 w-16 shrink-0">
+                    <PhotoSlot
+                      src={member.photoUrl}
+                      alt={`${member.role}, ${member.credential}`}
+                      label={`[PHOTO\n${member.initials}]`}
+                      aspect="aspect-square"
+                      className="h-16 w-16"
+                    />
                   </div>
                   <div>
                     <h3 className="text-base font-extrabold text-[#1E293B]">{member.name}</h3>
                     <p className="text-xs font-bold text-[#047857]">{member.role}</p>
                   </div>
                 </div>
-                <p className="mt-3 rounded-sm border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-slate-800">
+                <p className="mt-3 rounded-sm border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">
                   {member.credential}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-slate-700">{member.bio}</p>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 26-COUNTIES SERVICE COVERAGE MAP (Static Lightweight SVG — Zero JS Overhead) */}
+      <section aria-labelledby="coverage-heading" className="border-b-2 border-slate-200 bg-[#F8FAFC] py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-5">
+              <div className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
+                <svg
+                  viewBox="0 0 260 300"
+                  role="img"
+                  aria-label="Republic of Ireland 26-County Solar PV Installation Coverage Map"
+                  className="mx-auto h-64 w-auto"
+                >
+                  {/* Stylised Republic of Ireland Province Regions */}
+                  <polygon
+                    points="115,35 165,30 175,85 130,95 105,70"
+                    fill="#D1FAE5"
+                    stroke="#1E293B"
+                    strokeWidth="2.5"
+                  />
+                  <polygon
+                    points="55,95 125,90 130,165 65,170 45,130"
+                    fill="#ECFDF5"
+                    stroke="#1E293B"
+                    strokeWidth="2.5"
+                  />
+                  <polygon
+                    points="125,90 195,95 190,195 130,195"
+                    fill="#A7F3D0"
+                    stroke="#1E293B"
+                    strokeWidth="2.5"
+                  />
+                  <polygon
+                    points="55,170 130,165 130,195 160,245 70,260 40,215"
+                    fill="#D1FAE5"
+                    stroke="#1E293B"
+                    strokeWidth="2.5"
+                  />
+                  {/* Dublin 12 HQ Marker */}
+                  <circle cx="182" cy="142" r="7" fill="#C2410C" stroke="#1E293B" strokeWidth="2" />
+                  <text x="148" y="130" fontSize="10" fontWeight="bold" fill="#1E293B">
+                    Dublin 12 HQ
+                  </text>
+                  <text x="140" y="165" fontSize="9" fontWeight="bold" fill="#047857">
+                    LEINSTER
+                  </text>
+                  <text x="68" y="135" fontSize="9" fontWeight="bold" fill="#047857">
+                    CONNACHT
+                  </text>
+                  <text x="76" y="218" fontSize="9" fontWeight="bold" fill="#047857">
+                    MUNSTER
+                  </text>
+                  <text x="118" y="65" fontSize="9" fontWeight="bold" fill="#047857">
+                    ULSTER (ROI)
+                  </text>
+                </svg>
+                <p className="mt-3 text-center text-xs font-bold text-[#1E293B]">
+                  Nationwide Eircode Dispatch · 26 Counties (ROI)
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <span className="inline-block rounded-sm bg-emerald-100 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
+                Regional Dispatch &amp; ESB Grid Zones
+              </span>
+              <h2 id="coverage-heading" className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
+                Service Coverage Across All 26 Counties
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                Operating from our Dublin 12 warehouse and regional engineering hubs across Ireland, with dedicated single-phase residential and 3-phase agricultural/commercial crews.
+              </p>
+
+              <div className="mt-6 space-y-3">
+                {COVERAGE_PROVINCES.map((region) => (
+                  <div
+                    key={region.province}
+                    className="rounded-sm border-2 border-[#1E293B] bg-white p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-extrabold text-[#1E293B]">{region.province}</h3>
+                      <span className="text-xs font-bold text-[#047857]">{region.sla}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">{region.counties}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
