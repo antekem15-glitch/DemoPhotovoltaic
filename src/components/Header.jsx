@@ -14,7 +14,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[#1E293B] bg-white">
-      {/* Skip-to-Content Link for WCAG 2.1 AA */}
+      {/* Skip-to-Content Link for WCAG 2.2 AA */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-[#C2410C] focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
@@ -22,11 +22,11 @@ export default function Header() {
         Skip to main content
       </a>
 
-      {/* Demo & Compliance Top Strip */}
+      {/* Top Compliance & Demo Disclosure Bar */}
       <div className="bg-[#1E293B] px-4 py-2 text-xs text-slate-200">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-amber-300">
-            DEMO TEMPLATE — Replace all [PLACEHOLDER] fields before live deployment in Ireland
+            INTERACTIVE DEMO — Illustrative Irish Solar PV Corporate Architecture
           </span>
           <div className="flex items-center gap-4 tabular-nums">
             <span>{SITE_CONFIG.seaiRegistrationId}</span>
@@ -38,7 +38,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Main Navigation (5 items total incl. primary CTA — Miller's Law) */}
+      {/* Main Navigation */}
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
         <Link to="/" className="flex items-center gap-3 text-left">
           <span
@@ -70,7 +70,7 @@ export default function Header() {
               className={({ isActive }) =>
                 `py-2 text-sm font-bold transition ${
                   isActive
-                    ? 'border-b-2 border-[#EA580C] text-[#1E293B]'
+                    ? 'border-b-2 border-[#C2410C] text-[#1E293B]'
                     : 'text-slate-700 hover:text-[#1E293B]'
                 }`
               }
@@ -87,7 +87,7 @@ export default function Header() {
           </Link>
         </nav>
 
-        {/* Mobile Menu Button (Fitts's Law >= 52px) */}
+        {/* Mobile Menu Button */}
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}

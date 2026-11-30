@@ -2,9 +2,9 @@
 
 @theme {
   --color-brand-primary: #1E293B;
-  --color-brand-secondary: #059669;
-  --color-brand-accent: #EA580C;
-  --color-brand-accent-hover: #C2410C;
+  --color-brand-secondary: #047857;
+  --color-brand-accent: #C2410C;
+  --color-brand-accent-hover: #9A3412;
   --color-brand-bg: #F8FAFC;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -16,10 +16,15 @@
     font-family: var(--font-sans);
   }
 
-  /* WCAG 2.1 AA High-Visibility Keyboard Focus */
+  /* WCAG 2.2 AA (SC 2.4.11 Focus Not Obscured & SC 2.4.7 Focus Visible) */
   :focus-visible {
-    outline: 3px solid #EA580C;
+    outline: 3px solid #C2410C;
     outline-offset: 2px;
+    scroll-margin-top: 7rem;
+  }
+
+  [id] {
+    scroll-margin-top: 7rem;
   }
 }
 

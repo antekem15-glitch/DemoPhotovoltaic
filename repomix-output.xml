@@ -59,6 +59,7 @@ src/
     siteConfig.js
   lib/
     consentManager.js
+    router.jsx
   pages/
     AccessibilityPage.jsx
     HomePage.jsx
@@ -75,6 +76,7 @@ src/
 .gitignore
 .oxlintrc.json
 index.html
+inline-css.js
 package.json
 README.md
 vercel.json
@@ -357,432 +359,6 @@ Disallow: /thank-you
 Sitemap: https://demophotovoltaic.vercel.app/sitemap.xml
 </file>
 
-<file path="src/components/CookieConsent.jsx">
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { applyConsentPreferences, getStoredConsent } from '../lib/consentManager'
-
-export default function CookieConsent({ forceOpen, onCloseForce }) {
-  const [visible, setVisible] = useState(false)
-  const [showDetails, setShowDetails] = useState(false)
-  const [analytics, setAnalytics] = useState(false)
-  const [marketing, setMarketing] = useState(false)
-
-  useEffect(() => {
-    const existing = getStoredConsent()
-    if (!existing) {
-      setVisible(true)
-    } else {
-      setAnalytics(existing.analytics)
-      setMarketing(existing.marketing)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (forceOpen) {
-      const existing = getStoredConsent()
-      setAnalytics(existing ? existing.analytics : false)
-      setMarketing(existing ? existing.marketing : false)
-      setVisible(true)
-    }
-  }, [forceOpen])
-
-  useEffect(() => {
-    if (!visible) return
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && getStoredConsent()) {
-        setVisible(false)
-        onCloseForce?.()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [visible, onCloseForce])
-
-  if (!visible) return null
-
-  const handleRejectAll = () => {
-    applyConsentPreferences({ analytics: false, marketing: false })
-    setVisible(false)
-    onCloseForce?.()
-  }
-
-  const handleAcceptAll = () => {
-    applyConsentPreferences({ analytics: true, marketing: true })
-    setVisible(false)
-    onCloseForce?.()
-  }
-
-  const handleSaveCustom = () => {
-    applyConsentPreferences({ analytics, marketing })
-    setVisible(false)
-    onCloseForce?.()
-  }
-
-  return (
-    <aside
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cookie-consent-title"
-      className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-[#1E293B] bg-white p-4 shadow-2xl sm:p-6"
-    >
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <h2 id="cookie-consent-title" className="text-base font-bold text-[#1E293B]">
-              Cookie &amp; Privacy Preferences (Ireland / EU ePrivacy)
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-              We use strictly necessary cookies to ensure form security and Eircode session stability. With your prior opt-in consent under the Irish ePrivacy Regulations (S.I. No. 336/2011) and EU GDPR, we also use analytics to improve quote accuracy. Read our{' '}
-              <Link to="/privacy-policy" className="font-semibold text-[#1E293B] underline hover:text-[#EA580C]">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          </div>
-
-          {/* Level-1 Equal-Prominence Buttons (No Dark Patterns) */}
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={handleRejectAll}
-              className="min-h-[52px] min-w-[140px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-sm font-bold text-[#1E293B] transition hover:bg-slate-100"
-            >
-              Reject All
-            </button>
-            <button
-              type="button"
-              onClick={handleAcceptAll}
-              className="min-h-[52px] min-w-[140px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
-            >
-              Accept All
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowDetails((prev) => !prev)}
-              aria-expanded={showDetails}
-              className="min-h-[52px] cursor-pointer px-3 py-2 text-sm font-semibold text-slate-700 underline hover:text-[#1E293B]"
-            >
-              {showDetails ? 'Hide Options' : 'Manage Preferences'}
-            </button>
-          </div>
-        </div>
-
-        {showDetails && (
-          <div className="mt-5 border-t-2 border-slate-200 pt-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-sm border-2 border-slate-200 bg-slate-50 p-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#1E293B]">Strictly Necessary</span>
-                  <span className="rounded-sm bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800">
-                    Always Active
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Required for CSRF protection, rate-limiting tokens, and storing your consent choice.
-                </p>
-              </div>
-
-              <label className="flex cursor-pointer flex-col justify-between rounded-sm border-2 border-slate-200 p-3.5 hover:border-slate-400">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#1E293B]">Analytics (Consent Mode v2)</span>
-                  <input
-                    type="checkbox"
-                    checked={analytics}
-                    onChange={(e) => setAnalytics(e.target.checked)}
-                    className="h-5 w-5 accent-[#059669]"
-                  />
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Measures anonymised funnel completion steps and form error rates.
-                </p>
-              </label>
-
-              <label className="flex cursor-pointer flex-col justify-between rounded-sm border-2 border-slate-200 p-3.5 hover:border-slate-400">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#1E293B]">Campaign Attribution</span>
-                  <input
-                    type="checkbox"
-                    checked={marketing}
-                    onChange={(e) => setMarketing(e.target.checked)}
-                    className="h-5 w-5 accent-[#059669]"
-                  />
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Evaluates regional solar campaign effectiveness across Ireland.
-                </p>
-              </label>
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={handleSaveCustom}
-                className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#059669] bg-[#059669] px-6 py-2 text-sm font-bold text-white transition hover:bg-emerald-700"
-              >
-                Save Selected Preferences
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </aside>
-  )
-}
-</file>
-
-<file path="src/components/Footer.jsx">
-import { Link } from 'react-router-dom'
-import { SITE_CONFIG } from '../data/siteConfig'
-
-export default function Footer({ onOpenCookieSettings }) {
-  return (
-    <footer className="border-t-2 border-[#1E293B] bg-[#1E293B] text-slate-200">
-      <div className="mx-auto max-w-6xl px-4 py-14">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-          {/* Column 1: Company Identity (Irish Companies Act 2014) */}
-          <div>
-            <p className="text-lg font-extrabold text-white">{SITE_CONFIG.brandName}</p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              Engineering-led Solar PV, hybrid battery storage, and EV charging systems across the Republic of Ireland.
-            </p>
-            <dl className="mt-4 space-y-1.5 text-xs text-slate-300 tabular-nums">
-              <div>
-                <dt className="inline font-bold text-white">Registered Name: </dt>
-                <dd className="inline">{SITE_CONFIG.legalName}</dd>
-              </div>
-              <div>
-                <dt className="inline font-bold text-white">CRO Number: </dt>
-                <dd className="inline">{SITE_CONFIG.croNumber}</dd>
-              </div>
-              <div>
-                <dt className="inline font-bold text-white">Irish VAT: </dt>
-                <dd className="inline">{SITE_CONFIG.vatNumber}</dd>
-              </div>
-              <div>
-                <dt className="inline font-bold text-white">Registered Office: </dt>
-                <dd className="inline">{SITE_CONFIG.registeredOffice}</dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Column 2: Technical & Regulatory Accreditations */}
-          <div>
-            <p className="text-sm font-extrabold uppercase tracking-wider text-white">
-              Accreditations &amp; Compliance
-            </p>
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              <li>• {SITE_CONFIG.seaiRegistrationId}</li>
-              <li>• {SITE_CONFIG.safeElectricId}</li>
-              <li>• ESB Networks NC6 / NC7 Micro-Generation</li>
-              <li>• {SITE_CONFIG.insuranceCoverage}</li>
-            </ul>
-            <div className="mt-4 space-y-1 text-sm">
-              <p>
-                <span className="font-bold text-white">Telephone: </span>
-                <a href={SITE_CONFIG.phoneHref} className="underline hover:text-amber-300">
-                  {SITE_CONFIG.phoneDisplay}
-                </a>
-              </p>
-              <p>
-                <span className="font-bold text-white">Email: </span>
-                <a href={`mailto:${SITE_CONFIG.email}`} className="underline hover:text-amber-300">
-                  {SITE_CONFIG.email}
-                </a>
-              </p>
-            </div>
-          </div>
-
-          {/* Column 3: Mandatory Irish Legal & Accessibility Links */}
-          <div>
-            <p className="text-sm font-extrabold uppercase tracking-wider text-white">
-              Legal &amp; Governance (Ireland)
-            </p>
-            <ul className="mt-3 space-y-2.5 text-sm">
-              <li>
-                <Link to="/legal-notice" className="underline hover:text-amber-300">
-                  Legal Notice &amp; Company Information
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy-policy" className="underline hover:text-amber-300">
-                  Privacy Policy (EU GDPR &amp; Irish DPA 2018)
-                </Link>
-              </li>
-              <li>
-                <Link to="/accessibility" className="underline hover:text-amber-300">
-                  Accessibility Statement (WCAG 2.1 AA)
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenCookieSettings}
-                  className="cursor-pointer text-left underline hover:text-amber-300"
-                >
-                  Cookie Preferences &amp; Consent Withdrawal
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-10 border-t border-slate-700 pt-6 text-xs text-slate-400">
-          <p>
-            © {new Date().getFullYear()} {SITE_CONFIG.legalName}. Governing Law: Republic of Ireland. This demo template uses placeholder figures and company identifiers that must be verified prior to commercial operation.
-          </p>
-        </div>
-      </div>
-    </footer>
-  )
-}
-</file>
-
-<file path="src/components/Header.jsx">
-import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { SITE_CONFIG } from '../data/siteConfig'
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Overview' },
-  { to: '/solutions', label: 'Residential & Commercial' },
-  { to: '/process-grants', label: 'SEAI Grants & ESB Process' },
-  { to: '/legal-notice', label: 'Accreditations & Legal' },
-]
-
-export default function Header() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-
-  return (
-    <header className="sticky top-0 z-40 border-b-2 border-[#1E293B] bg-white">
-      {/* Skip-to-Content Link for WCAG 2.1 AA */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-[#EA580C] focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
-      >
-        Skip to main content
-      </a>
-
-      {/* Demo & Compliance Top Strip */}
-      <div className="bg-[#1E293B] px-4 py-2 text-xs text-slate-200">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-amber-300">
-            DEMO TEMPLATE — Replace all [PLACEHOLDER] fields before live deployment in Ireland
-          </span>
-          <div className="flex items-center gap-4 tabular-nums">
-            <span>{SITE_CONFIG.seaiRegistrationId}</span>
-            <span className="hidden sm:inline">|</span>
-            <a href={SITE_CONFIG.phoneHref} className="font-semibold text-white underline hover:text-amber-300">
-              {SITE_CONFIG.phoneDisplay}
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Navigation (5 items total incl. primary CTA — Miller's Law) */}
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
-        <Link to="/" className="flex items-center gap-3 text-left">
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#059669] text-white"
-          >
-            <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current stroke-2">
-              <rect x="3" y="4" width="18" height="12" rx="1" />
-              <path d="M3 10h18M9 4v12M15 4v12M8 20h8M12 16v4" />
-            </svg>
-          </span>
-          <div>
-            <span className="block text-base font-extrabold tracking-tight text-[#1E293B]">
-              {SITE_CONFIG.brandName}
-            </span>
-            <span className="block text-xs font-medium text-slate-600">
-              Solar PV · Battery Storage · EV Infrastructure
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav aria-label="Primary Navigation" className="hidden items-center gap-6 lg:flex">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                `py-2 text-sm font-bold transition ${
-                  isActive
-                    ? 'border-b-2 border-[#EA580C] text-[#1E293B]'
-                    : 'text-slate-700 hover:text-[#1E293B]'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-
-          <Link
-            to="/quote"
-            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
-          >
-            Check Eircode &amp; Quote
-          </Link>
-        </nav>
-
-        {/* Mobile Menu Button (Fitts's Law >= 52px) */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-nav"
-          className="inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-sm border-2 border-[#1E293B] bg-white px-3 text-sm font-bold text-[#1E293B] lg:hidden"
-        >
-          {mobileOpen ? 'Close' : 'Menu'}
-        </button>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Mobile Navigation"
-          className="border-t-2 border-[#1E293B] bg-white px-4 py-4 lg:hidden"
-        >
-          <ul className="flex flex-col gap-3">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === '/'}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `block rounded-sm border-2 px-4 py-3 text-sm font-bold ${
-                      isActive
-                        ? 'border-[#1E293B] bg-slate-100 text-[#1E293B]'
-                        : 'border-transparent text-slate-700 hover:border-slate-300'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-            <li className="pt-2">
-              <Link
-                to="/quote"
-                onClick={() => setMobileOpen(false)}
-                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-5 py-3 text-base font-extrabold text-white"
-              >
-                Check Eircode &amp; Request Quote
-              </Link>
-            </li>
-          </ul>
-        </nav>
-      )}
-    </header>
-  )
-}
-</file>
-
 <file path="src/data/siteConfig.js">
 export const SITE_CONFIG = {
   isDemo: true,
@@ -881,6 +457,95 @@ export function trackEvent(eventName, payload = {}) {
     timestamp: new Date().toISOString(),
     ...payload,
   })
+}
+</file>
+
+<file path="src/lib/router.jsx">
+import { createContext, useContext, useEffect, useState } from 'react'
+
+const RouterContext = createContext({
+  pathname: '/',
+  state: null,
+  navigate: () => {},
+})
+
+export function RouterProvider({ children }) {
+  const [location, setLocation] = useState(() => ({
+    pathname: window.location.pathname || '/',
+    state: window.history.state || null,
+  }))
+
+  useEffect(() => {
+    const handlePopState = (e) => {
+      setLocation({
+        pathname: window.location.pathname || '/',
+        state: e.state || null,
+      })
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const navigate = (to, options = {}) => {
+    const nextState = options.state || null
+    window.history.pushState(nextState, '', to)
+    setLocation({ pathname: to, state: nextState })
+    window.scrollTo(0, 0)
+  }
+
+  return (
+    <RouterContext.Provider value={{ ...location, navigate }}>
+      {children}
+    </RouterContext.Provider>
+  )
+}
+
+export function useLocation() {
+  const { pathname, state } = useContext(RouterContext)
+  return { pathname, state }
+}
+
+export function useNavigate() {
+  const { navigate } = useContext(RouterContext)
+  return navigate
+}
+
+export function Link({ to, onClick, children, ...props }) {
+  const { navigate } = useContext(RouterContext)
+
+  const handleClick = (e) => {
+    onClick?.(e)
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.shiftKey
+    ) {
+      return
+    }
+    e.preventDefault()
+    navigate(to)
+  }
+
+  return (
+    <a href={to} onClick={handleClick} {...props}>
+      {children}
+    </a>
+  )
+}
+
+export function NavLink({ to, end = false, className, onClick, children, ...props }) {
+  const { pathname } = useContext(RouterContext)
+  const isActive = end ? pathname === to : pathname.startsWith(to)
+  const resolvedClass = typeof className === 'function' ? className({ isActive }) : className
+
+  return (
+    <Link to={to} onClick={onClick} className={resolvedClass} {...props}>
+      {children}
+    </Link>
+  )
 }
 </file>
 
@@ -995,32 +660,6 @@ export default function LegalNoticePage() {
 }
 </file>
 
-<file path="src/pages/NotFoundPage.jsx">
-import { Link } from 'react-router-dom'
-
-export default function NotFoundPage() {
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-      <span className="inline-block rounded-sm border-2 border-[#1E293B] bg-white px-3 py-1 font-mono text-xs font-bold text-[#1E293B]">
-        ERROR 404
-      </span>
-      <h1 className="mt-4 text-3xl font-extrabold text-[#1E293B]">Page Not Found</h1>
-      <p className="mt-2 text-sm text-slate-700">
-        The requested URL does not exist or has been moved.
-      </p>
-      <div className="mt-8">
-        <Link
-          to="/"
-          className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3 text-sm font-extrabold text-white"
-        >
-          Return to Homepage
-        </Link>
-      </div>
-    </div>
-  )
-}
-</file>
-
 <file path="src/pages/PrivacyPolicyPage.jsx">
 import { SITE_CONFIG } from '../data/siteConfig'
 
@@ -1076,67 +715,6 @@ export default function PrivacyPolicyPage() {
         </section>
       </div>
     </div>
-  )
-}
-</file>
-
-<file path="src/App.jsx">
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
-import CookieConsent from './components/CookieConsent'
-import Footer from './components/Footer'
-import Header from './components/Header'
-import { initConsentModeDefault } from './lib/consentManager'
-import AccessibilityPage from './pages/AccessibilityPage'
-import HomePage from './pages/HomePage'
-import LegalNoticePage from './pages/LegalNoticePage'
-import NotFoundPage from './pages/NotFoundPage'
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
-import ProcessGrantsPage from './pages/ProcessGrantsPage'
-import QuotePage from './pages/QuotePage'
-import SolutionsPage from './pages/SolutionsPage'
-import ThankYouPage from './pages/ThankYouPage'
-
-function ScrollToTop() {
-  const { pathname } = useLocation()
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
-  return null
-}
-
-export default function App() {
-  const [cookieModalOpen, setCookieModalOpen] = useState(false)
-
-  useEffect(() => {
-    initConsentModeDefault()
-  }, [])
-
-  return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#1E293B]">
-        <Header />
-        <main id="main-content" className="flex-1">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/solutions" element={<SolutionsPage />} />
-            <Route path="/process-grants" element={<ProcessGrantsPage />} />
-            <Route path="/quote" element={<QuotePage />} />
-            <Route path="/thank-you" element={<ThankYouPage />} />
-            <Route path="/legal-notice" element={<LegalNoticePage />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-            <Route path="/accessibility" element={<AccessibilityPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </main>
-        <Footer onOpenCookieSettings={() => setCookieModalOpen(true)} />
-        <CookieConsent
-          forceOpen={cookieModalOpen}
-          onCloseForce={() => setCookieModalOpen(false)}
-        />
-      </div>
-    </BrowserRouter>
   )
 }
 </file>
@@ -1223,56 +801,25 @@ dist-ssr
 }
 </file>
 
-<file path="index.html">
-<!doctype html>
-<html lang="en-IE">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Commercial & Residential Solar PV, Hybrid Battery Storage & EV Charging Installations across Ireland. SEAI & Safe Electric compliant technical surveys."
-    />
-    <title>Emerald Grid Solar [DEMO] | Solar PV & Battery Systems Ireland</title>
-  </head>
-  <body class="bg-[#F8FAFC] text-[#1E293B] antialiased selection:bg-[#EA580C] selection:text-white">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
-</file>
+<file path="inline-css.js">
+import fs from 'node:fs'
+import path from 'node:path'
 
-<file path="package.json">
-{
-  "name": "photovoltaic",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/devtools": "^0.8.3",
-    "@vitejs/devtools-rolldown": "^0.8.3",
-    "@vitejs/devtools-vite": "^0.8.3",
-    "@vitejs/plugin-react": "^6.3.0",
-    "oxlint": "^1.94.0",
-    "tailwindcss": "^4.3.5",
-    "vite": "^8.4.0"
+const distDir = path.resolve('dist')
+const htmlPath = path.join(distDir, 'index.html')
+let html = fs.readFileSync(htmlPath, 'utf8')
+
+html = html.replace(
+  /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/g,
+  (_, href) => {
+    const cssFile = path.join(distDir, href.replace(/^\//, ''))
+    const css = fs.readFileSync(cssFile, 'utf8')
+    return `<style>${css}</style>`
   }
-}
+)
+
+fs.writeFileSync(htmlPath, html)
+console.log('Inlined critical CSS into dist/index.html')
 </file>
 
 <file path="README.md">
@@ -1307,9 +854,744 @@ export default defineConfig({
 })
 </file>
 
+<file path="src/components/Footer.jsx">
+import { Link } from '../lib/router'
+import { SITE_CONFIG } from '../data/siteConfig'
+
+export default function Footer({ onOpenCookieSettings }) {
+  return (
+    <footer className="border-t-2 border-[#1E293B] bg-[#1E293B] text-slate-200">
+      <div className="mx-auto max-w-6xl px-4 py-14">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
+          {/* Column 1: Company Identity (Irish Companies Act 2014) */}
+          <div>
+            <p className="text-lg font-extrabold text-white">{SITE_CONFIG.brandName}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              Engineering-led Solar PV, hybrid battery storage, and EV charging systems across the Republic of Ireland.
+            </p>
+            <dl className="mt-4 space-y-1.5 text-xs text-slate-300 tabular-nums">
+              <div>
+                <dt className="inline font-bold text-white">Registered Name: </dt>
+                <dd className="inline">{SITE_CONFIG.legalName}</dd>
+              </div>
+              <div>
+                <dt className="inline font-bold text-white">CRO Number: </dt>
+                <dd className="inline">{SITE_CONFIG.croNumber}</dd>
+              </div>
+              <div>
+                <dt className="inline font-bold text-white">Irish VAT: </dt>
+                <dd className="inline">{SITE_CONFIG.vatNumber}</dd>
+              </div>
+              <div>
+                <dt className="inline font-bold text-white">Registered Office: </dt>
+                <dd className="inline">{SITE_CONFIG.registeredOffice}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Column 2: Technical & Regulatory Accreditations */}
+          <div>
+            <p className="text-sm font-extrabold uppercase tracking-wider text-white">
+              Accreditations &amp; Compliance
+            </p>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <li>• {SITE_CONFIG.seaiRegistrationId}</li>
+              <li>• {SITE_CONFIG.safeElectricId}</li>
+              <li>• ESB Networks NC6 / NC7 Micro-Generation</li>
+              <li>• {SITE_CONFIG.insuranceCoverage}</li>
+            </ul>
+            <div className="mt-4 space-y-1 text-sm">
+              <p>
+                <span className="font-bold text-white">Telephone: </span>
+                <a href={SITE_CONFIG.phoneHref} className="underline hover:text-amber-300">
+                  {SITE_CONFIG.phoneDisplay}
+                </a>
+              </p>
+              <p>
+                <span className="font-bold text-white">Email: </span>
+                <a href={`mailto:${SITE_CONFIG.email}`} className="underline hover:text-amber-300">
+                  {SITE_CONFIG.email}
+                </a>
+              </p>
+            </div>
+          </div>
+
+          {/* Column 3: Mandatory Irish Legal & Accessibility Links */}
+          <div>
+            <p className="text-sm font-extrabold uppercase tracking-wider text-white">
+              Legal &amp; Governance (Ireland)
+            </p>
+            <ul className="mt-3 space-y-2.5 text-sm">
+              <li>
+                <Link to="/legal-notice" className="underline hover:text-amber-300">
+                  Legal Notice &amp; Company Information
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy-policy" className="underline hover:text-amber-300">
+                  Privacy Policy (EU GDPR &amp; Irish DPA 2018)
+                </Link>
+              </li>
+              <li>
+                <Link to="/accessibility" className="underline hover:text-amber-300">
+                  Accessibility Statement (WCAG 2.1 AA)
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenCookieSettings}
+                  className="cursor-pointer text-left underline hover:text-amber-300"
+                >
+                  Cookie Preferences &amp; Consent Withdrawal
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 border-t border-slate-700 pt-6 text-xs text-slate-400">
+          <p>
+            © {new Date().getFullYear()} {SITE_CONFIG.legalName}. Governing Law: Republic of Ireland. This demo template uses placeholder figures and company identifiers that must be verified prior to commercial operation.
+          </p>
+        </div>
+      </div>
+    </footer>
+  )
+}
+</file>
+
+<file path="src/pages/QuotePage.jsx">
+import LeadForm from '../components/LeadForm'
+import { SITE_CONFIG } from '../data/siteConfig'
+
+export default function QuotePage() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
+            Direct Engineering Desk
+          </span>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B]">
+            Request a Fixed-Price Solar PV Survey
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate-700">
+            Enter your Irish Eircode to initiate a remote roof orientation check. An engineer will review your shading profile and reply {SITE_CONFIG.responseSla}.
+          </p>
+
+          <div className="mt-6 space-y-4 rounded-sm border-2 border-[#1E293B] bg-white p-5 text-sm">
+            <h2 className="font-extrabold text-[#1E293B]">What Happens After You Submit:</h2>
+            <ol className="list-decimal space-y-2 pl-5 text-slate-700">
+              <li>Automated Eircode &amp; ESB grid-phase pre-check.</li>
+              <li>Telephone review of your daytime vs. night electricity usage.</li>
+              <li>On-site structural &amp; fuse-board inspection at your convenience.</li>
+              <li>Written itemised quote with SEAI grant &amp; hardware breakdown.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7">
+          <LeadForm />
+        </div>
+      </div>
+    </div>
+  )
+}
+</file>
+
+<file path="index.html">
+<!doctype html>
+<html lang="en-IE">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      name="description"
+      content="Commercial & Residential Solar PV, Hybrid Battery Storage & EV Charging Installations across Ireland. SEAI & Safe Electric compliant technical surveys."
+    >
+    <title>Emerald Grid Solar [DEMO] | Solar PV & Battery Systems Ireland</title>
+  </head>
+  <body class="bg-[#F8FAFC] text-[#1E293B] antialiased selection:bg-[#C2410C] selection:text-white">
+    <div id="root">
+      <div class="border-b-2 border-[#1E293B] bg-white py-12 sm:py-16">
+        <div class="mx-auto max-w-6xl px-4">
+          <div class="max-w-2xl">
+            <h1 class="mt-5 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-5xl sm:leading-[1.1]">
+              Cut Peak Grid Reliance with Engineered Solar PV &amp; Battery Storage in Ireland
+            </h1>
+            <p class="mt-5 text-base leading-relaxed text-slate-700 sm:text-lg">
+              Turnkey residential and commercial solar installations delivered by Safe Electric certified electricians—including full ESB Networks grid notification and SEAI grant administration.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+</file>
+
+<file path="package.json">
+{
+  "name": "photovoltaic",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+  "dev": "vite",
+  "build": "vite build && node inline-css.js",
+  "lint": "oxlint",
+  "preview": "vite preview"
+},
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/devtools": "^0.8.3",
+    "@vitejs/devtools-rolldown": "^0.8.3",
+    "@vitejs/devtools-vite": "^0.8.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
+  }
+}
+</file>
+
+<file path="src/components/Header.jsx">
+import { useState } from 'react'
+import { Link, NavLink } from '../lib/router'
+import { SITE_CONFIG } from '../data/siteConfig'
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Overview' },
+  { to: '/solutions', label: 'Residential & Commercial' },
+  { to: '/process-grants', label: 'SEAI Grants & ESB Process' },
+  { to: '/legal-notice', label: 'Accreditations & Legal' },
+]
+
+export default function Header() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  return (
+    <header className="sticky top-0 z-40 border-b-2 border-[#1E293B] bg-white">
+      {/* Skip-to-Content Link for WCAG 2.1 AA */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-[#C2410C] focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
+      >
+        Skip to main content
+      </a>
+
+      {/* Demo & Compliance Top Strip */}
+      <div className="bg-[#1E293B] px-4 py-2 text-xs text-slate-200">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-amber-300">
+            DEMO TEMPLATE — Replace all [PLACEHOLDER] fields before live deployment in Ireland
+          </span>
+          <div className="flex items-center gap-4 tabular-nums">
+            <span>{SITE_CONFIG.seaiRegistrationId}</span>
+            <span className="hidden sm:inline">|</span>
+            <a href={SITE_CONFIG.phoneHref} className="font-semibold text-white underline hover:text-amber-300">
+              {SITE_CONFIG.phoneDisplay}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Navigation (5 items total incl. primary CTA — Miller's Law) */}
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
+        <Link to="/" className="flex items-center gap-3 text-left">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#059669] text-white"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current stroke-2">
+              <rect x="3" y="4" width="18" height="12" rx="1" />
+              <path d="M3 10h18M9 4v12M15 4v12M8 20h8M12 16v4" />
+            </svg>
+          </span>
+          <div>
+            <span className="block text-base font-extrabold tracking-tight text-[#1E293B]">
+              {SITE_CONFIG.brandName}
+            </span>
+            <span className="block text-xs font-medium text-slate-600">
+              Solar PV · Battery Storage · EV Infrastructure
+            </span>
+          </div>
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav aria-label="Primary Navigation" className="hidden items-center gap-6 lg:flex">
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                `py-2 text-sm font-bold transition ${
+                  isActive
+                    ? 'border-b-2 border-[#EA580C] text-[#1E293B]'
+                    : 'text-slate-700 hover:text-[#1E293B]'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+
+          <Link
+            to="/quote"
+            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
+          >
+            Check Eircode &amp; Quote
+          </Link>
+        </nav>
+
+        {/* Mobile Menu Button (Fitts's Law >= 52px) */}
+        <button
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-nav"
+          className="inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-sm border-2 border-[#1E293B] bg-white px-3 text-sm font-bold text-[#1E293B] lg:hidden"
+        >
+          {mobileOpen ? 'Close' : 'Menu'}
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <nav
+          id="mobile-nav"
+          aria-label="Mobile Navigation"
+          className="border-t-2 border-[#1E293B] bg-white px-4 py-4 lg:hidden"
+        >
+          <ul className="flex flex-col gap-3">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.to === '/'}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `block rounded-sm border-2 px-4 py-3 text-sm font-bold ${
+                      isActive
+                        ? 'border-[#1E293B] bg-slate-100 text-[#1E293B]'
+                        : 'border-transparent text-slate-700 hover:border-slate-300'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+            <li className="pt-2">
+              <Link
+                to="/quote"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-3 text-base font-extrabold text-white"
+              >
+                Check Eircode &amp; Request Quote
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
+    </header>
+  )
+}
+</file>
+
+<file path="src/pages/HomePage.jsx">
+import { useState } from 'react'
+import { Link } from '../lib/router'
+import LeadForm from '../components/LeadForm'
+import SystemEstimator from '../components/SystemEstimator'
+import { SITE_CONFIG } from '../data/siteConfig'
+
+const TRUST_PILLARS = [
+  {
+    title: 'SEAI & Safe Electric Certified',
+    detail: `Registered solar PV installation workflows (${SITE_CONFIG.seaiRegistrationId}) and RECI-certified AC/DC electrical commissioning (${SITE_CONFIG.safeElectricId}).`,
+  },
+  {
+    title: 'ESB Networks NC6 / NC7 Handling',
+    detail: 'Complete technical submission of micro-generation (NC6) and mini-generation (NC7) grid notifications prior to energisation.',
+  },
+  {
+    title: 'Structural & Wind-Load Engineered',
+    detail: `Mounting systems specified for Irish coastal and inland wind zones, backed by ${SITE_CONFIG.insuranceCoverage}.`,
+  },
+]
+
+const PROCESS_STEPS = [
+  {
+    step: '01',
+    title: 'Eircode Roof & Shading Assessment',
+    body: 'Remote orientation, pitch, and ESB grid phase check using your Eircode before scheduling an engineer visit.',
+  },
+  {
+    step: '02',
+    title: 'On-Site Structural & Consumer Unit Audit',
+    body: 'Physical rafter/purlin inspection, fuse board capacity verification, and fixed-price written specification.',
+  },
+  {
+    step: '03',
+    title: 'Installation, Safe Electric Cert & SEAI Sign-Off',
+    body: 'Turnkey roof mounting, hybrid inverter commissioning, RECI certificate issuance, and SEAI grant documentation pack.',
+  },
+]
+
+export default function HomePage() {
+  const [selectedSpec, setSelectedSpec] = useState({
+    offerId: 'residential-standard',
+    roofType: 'Pitched Slate / Tile',
+  })
+
+  const handleSelectProfile = (spec) => {
+    setSelectedSpec({ offerId: spec.offerId, roofType: spec.roofType })
+    const el = document.getElementById('hero-lead-form')
+    el?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  return (
+    <div>
+      {/* HERO SECTION (NN/g Above-the-Fold Primary Reading Axis + Archetype C High Contrast) */}
+      <section className="border-b-2 border-[#1E293B] bg-white py-12 sm:py-16">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 lg:grid-cols-12 lg:items-start">
+          {/* Left 7 Cols: Value Proposition & Operational Proof */}
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E293B]">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" aria-hidden="true" />
+              Ireland Solar PV · Battery · EV Systems
+            </div>
+
+            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-5xl sm:leading-[1.1]">
+              Cut Peak Grid Reliance with Engineered Solar PV &amp; Battery Storage in Ireland
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-700 sm:text-lg">
+              Turnkey residential and commercial solar installations delivered by Safe Electric certified electricians—including full ESB Networks grid notification and SEAI grant administration.
+            </p>
+
+            {/* Operational SLA & Verifiable Placeholders */}
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
+                <span className="block text-xs font-bold uppercase text-slate-600">Survey Response</span>
+                <span className="mt-1 block text-base font-extrabold text-[#1E293B] tabular-nums">
+                  {SITE_CONFIG.responseSla}
+                </span>
+              </div>
+              <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
+                <span className="block text-xs font-bold uppercase text-slate-600">Workmanship</span>
+                <span className="mt-1 block text-base font-extrabold text-[#1E293B] tabular-nums">
+                  {SITE_CONFIG.workmanshipWarranty}
+                </span>
+              </div>
+              <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
+                <span className="block text-xs font-bold uppercase text-slate-600">Service Coverage</span>
+                <span className="mt-1 block text-base font-extrabold text-[#047857]">
+                  26 Counties (ROI)
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link
+                to="/solutions"
+                className="inline-flex min-h-[56px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-white px-6 py-3 text-sm font-extrabold text-[#1E293B] transition hover:bg-slate-100"
+              >
+                Compare Residential &amp; Commercial Specs
+              </Link>
+              <Link
+                to="/process-grants"
+                className="inline-flex min-h-[56px] items-center justify-center px-3 py-3 text-sm font-bold text-[#1E293B] underline hover:text-[#EA580C]"
+              >
+                How SEAI Grants &amp; ESB NC6 Work →
+              </Link>
+            </div>
+          </div>
+
+          {/* Right 5 Cols: Immediate Eircode Qualification Form */}
+          <div id="hero-lead-form" className="lg:col-span-5">
+            <LeadForm
+              key={`${selectedSpec.offerId}-${selectedSpec.roofType}`}
+              initialOfferId={selectedSpec.offerId}
+              initialRoofType={selectedSpec.roofType}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* TRUST & COMPLIANCE GRID (3 Columns — Miller's Law) */}
+      <section aria-labelledby="trust-heading" className="py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <h2 id="trust-heading" className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
+            Built to Irish Electrical &amp; Structural Standards
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-700 sm:text-base">
+            Every system is designed around Irish building regulations, I.S. 10101 wiring rules, and ESB Networks export limits.
+          </p>
+
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {TRUST_PILLARS.map((item) => (
+              <article
+                key={item.title}
+                className="rounded-sm border-2 border-[#1E293B] bg-white p-6"
+              >
+                <div className="mb-3 h-2 w-12 bg-[#047857]" aria-hidden="true" />
+                <h3 className="text-lg font-extrabold text-[#1E293B]">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.detail}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* INTERACTIVE SYSTEM ESTIMATOR */}
+      <section className="border-y-2 border-slate-200 bg-slate-100 py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <SystemEstimator onSelectProfile={handleSelectProfile} />
+        </div>
+      </section>
+
+      {/* 3-STEP INSTALLATION WORKFLOW */}
+      <section aria-labelledby="workflow-heading" className="py-16">
+        <div className="mx-auto max-w-6xl px-4">
+          <h2 id="workflow-heading" className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
+            From Eircode Check to Live Grid Export in 3 Steps
+          </h2>
+
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {PROCESS_STEPS.map((item) => (
+              <div key={item.step} className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
+                <span className="inline-block rounded-sm bg-[#1E293B] px-3 py-1 font-mono text-sm font-bold text-white tabular-nums">
+                  STEP {item.step}
+                </span>
+                <h3 className="mt-4 text-lg font-extrabold text-[#1E293B]">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+</file>
+
+<file path="src/pages/NotFoundPage.jsx">
+import { Link } from '../lib/router'
+
+export default function NotFoundPage() {
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-20 text-center">
+      <span className="inline-block rounded-sm border-2 border-[#1E293B] bg-white px-3 py-1 font-mono text-xs font-bold text-[#1E293B]">
+        ERROR 404
+      </span>
+      <h1 className="mt-4 text-3xl font-extrabold text-[#1E293B]">Page Not Found</h1>
+      <p className="mt-2 text-sm text-slate-700">
+        The requested URL does not exist or has been moved.
+      </p>
+      <div className="mt-8">
+        <Link
+          to="/"
+          className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3 text-sm font-extrabold text-white"
+        >
+          Return to Homepage
+        </Link>
+      </div>
+    </div>
+  )
+}
+</file>
+
+<file path="src/pages/ThankYouPage.jsx">
+import { Link, useLocation } from '../lib/router'
+import { SITE_CONFIG } from '../data/siteConfig'
+
+export default function ThankYouPage() {
+  const { state } = useLocation()
+  const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
+  const eircode = state?.eircode || '[Eircode Submitted]'
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-16">
+      <section className="rounded-sm border-2 border-[#1E293B] bg-white p-8 shadow-sm">
+        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
+          Enquiry Logged &amp; Routed
+        </span>
+
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#1E293B]">
+          Thank You{state?.fullName ? `, ${state.fullName}` : ''} — Your Eircode Feasibility Check Is Underway
+        </h1>
+
+        <p className="mt-3 text-base leading-relaxed text-slate-700">
+          Our engineering team has received your solar assessment request for <strong className="tabular-nums">{eircode}</strong> and will contact you {SITE_CONFIG.responseSla}.
+        </p>
+
+        <div className="mt-6 rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4 font-mono text-sm tabular-nums">
+          <span className="block text-xs font-bold uppercase text-slate-500">Reference ID</span>
+          <span className="mt-1 block font-extrabold text-[#1E293B]">{referenceId}</span>
+        </div>
+
+        {/* Post-Conversion Cognitive Dissonance Reduction Checklist */}
+        <div className="mt-8 border-t-2 border-slate-200 pt-6">
+          <h2 className="text-lg font-extrabold text-[#1E293B]">
+            Optional Preparation Checklist for Your Survey Call
+          </h2>
+          <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
+            <li>• Locate your 11-digit <strong>MPRN</strong> on the top right of a recent electricity bill (required for SEAI &amp; ESB NC6 checks).</li>
+            <li>• Note the approximate year your home or commercial unit was built (relevant for SEAI pre-2021 rules).</li>
+            <li>• Check if your main consumer unit (fuse board) is easily accessible for a quick photo during the site audit.</li>
+          </ul>
+        </div>
+
+        <div className="mt-8">
+          <Link
+            to="/"
+            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-6 py-3 text-sm font-extrabold text-white hover:bg-slate-800"
+          >
+            ← Return to Overview
+          </Link>
+        </div>
+      </section>
+    </div>
+  )
+}
+</file>
+
+<file path="src/App.jsx">
+import { lazy, Suspense, useEffect, useState } from 'react'
+import CookieConsent from './components/CookieConsent'
+import Footer from './components/Footer'
+import Header from './components/Header'
+import { initConsentModeDefault } from './lib/consentManager'
+import { RouterProvider, useLocation } from './lib/router'
+import HomePage from './pages/HomePage'
+
+const SolutionsPage = lazy(() => import('./pages/SolutionsPage'))
+const ProcessGrantsPage = lazy(() => import('./pages/ProcessGrantsPage'))
+const QuotePage = lazy(() => import('./pages/QuotePage'))
+const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
+const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage'))
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
+const AccessibilityPage = lazy(() => import('./pages/AccessibilityPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+
+function AppRoutes() {
+  const { pathname } = useLocation()
+
+  switch (pathname) {
+    case '/':
+      return <HomePage />
+    case '/solutions':
+      return <SolutionsPage />
+    case '/process-grants':
+      return <ProcessGrantsPage />
+    case '/quote':
+      return <QuotePage />
+    case '/thank-you':
+      return <ThankYouPage />
+    case '/legal-notice':
+      return <LegalNoticePage />
+    case '/privacy-policy':
+      return <PrivacyPolicyPage />
+    case '/accessibility':
+      return <AccessibilityPage />
+    default:
+      return <NotFoundPage />
+  }
+}
+
+export default function App() {
+  const [cookieModalOpen, setCookieModalOpen] = useState(false)
+
+  useEffect(() => {
+    initConsentModeDefault()
+  }, [])
+
+  return (
+    <RouterProvider>
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#1E293B]">
+        <Header />
+        <main id="main-content" className="flex-1">
+          <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-16 text-sm font-bold">Loading...</div>}>
+            <AppRoutes />
+          </Suspense>
+        </main>
+        <Footer onOpenCookieSettings={() => setCookieModalOpen(true)} />
+        <CookieConsent
+          forceOpen={cookieModalOpen}
+          onCloseForce={() => setCookieModalOpen(false)}
+        />
+      </div>
+    </RouterProvider>
+  )
+}
+</file>
+
+<file path="vercel.json">
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains; preload"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script';"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/((?!.*\\.).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+</file>
+
 <file path="src/components/LeadForm.jsx">
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 import { trackEvent } from '../lib/consentManager'
 
@@ -1544,7 +1826,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#C2410C]"
+                className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
               >
                 Verify Eircode &amp; Continue →
               </button>
@@ -1690,7 +1972,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Submitting Request...' : 'Request Technical Survey & Quote'}
               </button>
@@ -1703,484 +1985,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
       </form>
     </div>
   )
-}
-</file>
-
-<file path="src/pages/HomePage.jsx">
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import LeadForm from '../components/LeadForm'
-import SystemEstimator from '../components/SystemEstimator'
-import { SITE_CONFIG } from '../data/siteConfig'
-
-const TRUST_PILLARS = [
-  {
-    title: 'SEAI & Safe Electric Certified',
-    detail: `Registered solar PV installation workflows (${SITE_CONFIG.seaiRegistrationId}) and RECI-certified AC/DC electrical commissioning (${SITE_CONFIG.safeElectricId}).`,
-  },
-  {
-    title: 'ESB Networks NC6 / NC7 Handling',
-    detail: 'Complete technical submission of micro-generation (NC6) and mini-generation (NC7) grid notifications prior to energisation.',
-  },
-  {
-    title: 'Structural & Wind-Load Engineered',
-    detail: `Mounting systems specified for Irish coastal and inland wind zones, backed by ${SITE_CONFIG.insuranceCoverage}.`,
-  },
-]
-
-const PROCESS_STEPS = [
-  {
-    step: '01',
-    title: 'Eircode Roof & Shading Assessment',
-    body: 'Remote orientation, pitch, and ESB grid phase check using your Eircode before scheduling an engineer visit.',
-  },
-  {
-    step: '02',
-    title: 'On-Site Structural & Consumer Unit Audit',
-    body: 'Physical rafter/purlin inspection, fuse board capacity verification, and fixed-price written specification.',
-  },
-  {
-    step: '03',
-    title: 'Installation, Safe Electric Cert & SEAI Sign-Off',
-    body: 'Turnkey roof mounting, hybrid inverter commissioning, RECI certificate issuance, and SEAI grant documentation pack.',
-  },
-]
-
-export default function HomePage() {
-  const [selectedSpec, setSelectedSpec] = useState({
-    offerId: 'residential-standard',
-    roofType: 'Pitched Slate / Tile',
-  })
-
-  const handleSelectProfile = (spec) => {
-    setSelectedSpec({ offerId: spec.offerId, roofType: spec.roofType })
-    const el = document.getElementById('hero-lead-form')
-    el?.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  return (
-    <div>
-      {/* HERO SECTION (NN/g Above-the-Fold Primary Reading Axis + Archetype C High Contrast) */}
-      <section className="border-b-2 border-[#1E293B] bg-white py-12 sm:py-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 lg:grid-cols-12 lg:items-start">
-          {/* Left 7 Cols: Value Proposition & Operational Proof */}
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E293B]">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" aria-hidden="true" />
-              Ireland Solar PV · Battery · EV Systems
-            </div>
-
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-5xl sm:leading-[1.1]">
-              Cut Peak Grid Reliance with Engineered Solar PV &amp; Battery Storage in Ireland
-            </h1>
-
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-700 sm:text-lg">
-              Turnkey residential and commercial solar installations delivered by Safe Electric certified electricians—including full ESB Networks grid notification and SEAI grant administration.
-            </p>
-
-            {/* Operational SLA & Verifiable Placeholders */}
-            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
-                <span className="block text-xs font-bold uppercase text-slate-600">Survey Response</span>
-                <span className="mt-1 block text-base font-extrabold text-[#1E293B] tabular-nums">
-                  {SITE_CONFIG.responseSla}
-                </span>
-              </div>
-              <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
-                <span className="block text-xs font-bold uppercase text-slate-600">Workmanship</span>
-                <span className="mt-1 block text-base font-extrabold text-[#1E293B] tabular-nums">
-                  {SITE_CONFIG.workmanshipWarranty}
-                </span>
-              </div>
-              <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
-                <span className="block text-xs font-bold uppercase text-slate-600">Service Coverage</span>
-                <span className="mt-1 block text-base font-extrabold text-[#047857]">
-                  26 Counties (ROI)
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
-                to="/solutions"
-                className="inline-flex min-h-[56px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-white px-6 py-3 text-sm font-extrabold text-[#1E293B] transition hover:bg-slate-100"
-              >
-                Compare Residential &amp; Commercial Specs
-              </Link>
-              <Link
-                to="/process-grants"
-                className="inline-flex min-h-[56px] items-center justify-center px-3 py-3 text-sm font-bold text-[#1E293B] underline hover:text-[#EA580C]"
-              >
-                How SEAI Grants &amp; ESB NC6 Work →
-              </Link>
-            </div>
-          </div>
-
-          {/* Right 5 Cols: Immediate Eircode Qualification Form */}
-          <div id="hero-lead-form" className="lg:col-span-5">
-            <LeadForm
-              key={`${selectedSpec.offerId}-${selectedSpec.roofType}`}
-              initialOfferId={selectedSpec.offerId}
-              initialRoofType={selectedSpec.roofType}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* TRUST & COMPLIANCE GRID (3 Columns — Miller's Law) */}
-      <section aria-labelledby="trust-heading" className="py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 id="trust-heading" className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
-            Built to Irish Electrical &amp; Structural Standards
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm text-slate-700 sm:text-base">
-            Every system is designed around Irish building regulations, I.S. 10101 wiring rules, and ESB Networks export limits.
-          </p>
-
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {TRUST_PILLARS.map((item) => (
-              <article
-                key={item.title}
-                className="rounded-sm border-2 border-[#1E293B] bg-white p-6"
-              >
-                <div className="mb-3 h-2 w-12 bg-[#047857]" aria-hidden="true" />
-                <h3 className="text-lg font-extrabold text-[#1E293B]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.detail}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* INTERACTIVE SYSTEM ESTIMATOR */}
-      <section className="border-y-2 border-slate-200 bg-slate-100 py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <SystemEstimator onSelectProfile={handleSelectProfile} />
-        </div>
-      </section>
-
-      {/* 3-STEP INSTALLATION WORKFLOW */}
-      <section aria-labelledby="workflow-heading" className="py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 id="workflow-heading" className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
-            From Eircode Check to Live Grid Export in 3 Steps
-          </h2>
-
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {PROCESS_STEPS.map((item) => (
-              <div key={item.step} className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
-                <span className="inline-block rounded-sm bg-[#1E293B] px-3 py-1 font-mono text-sm font-bold text-white tabular-nums">
-                  STEP {item.step}
-                </span>
-                <h3 className="mt-4 text-lg font-extrabold text-[#1E293B]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
-  )
-}
-</file>
-
-<file path="src/pages/ProcessGrantsPage.jsx">
-import { Link } from 'react-router-dom'
-
-export default function ProcessGrantsPage() {
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-14">
-      <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-        Regulatory &amp; Grant Compliance (Ireland)
-      </span>
-      <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
-        SEAI Grants &amp; ESB Networks Grid Connection Process
-      </h1>
-      <p className="mt-3 text-base leading-relaxed text-slate-700">
-        Grant approvals and grid notifications must follow strict chronological rules in Ireland. Starting installation work before SEAI grant offer approval invalidates residential grant eligibility.
-      </p>
-
-      <div className="mt-10 space-y-6">
-        <section className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            1. SEAI Solar Electricity Grant Administration
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
-            [PLACEHOLDER: Describe your exact SEAI grant workflow here — e.g., assistance with MPRN submission, waiting for formal SEAI Grant Offer letter prior to roof installation, post-works BER assessment coordination, and Declaration of Works sign-off.]
-          </p>
-        </section>
-
-        <section className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            2. ESB Networks NC6 &amp; NC7 Micro-Generation Notifications
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
-            For inverter capacities up to 6 kVA single-phase (or 11 kVA three-phase), an NC6 form must be submitted to ESB Networks at least 20 working days prior to commissioning. Systems above these thresholds require formal NC7 prior approval before installation.
-          </p>
-        </section>
-
-        <section className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            3. Clean Export Guarantee (CEG) &amp; Smart Meter Readiness
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
-            Once ESB Networks processes the NC6/NC7 completion notice and confirms smart meter configuration, your electricity supplier establishes export metering for surplus electricity exported to the national grid.
-          </p>
-        </section>
-      </div>
-
-      <div className="mt-10">
-        <Link
-          to="/quote"
-          className="inline-flex min-h-[56px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-8 py-3.5 text-base font-extrabold text-white hover:bg-[#C2410C]"
-        >
-          Start Your Eircode &amp; MPRN Eligibility Check →
-        </Link>
-      </div>
-    </div>
-  )
-}
-</file>
-
-<file path="src/pages/QuotePage.jsx">
-import LeadForm from '../components/LeadForm'
-import { SITE_CONFIG } from '../data/siteConfig'
-
-export default function QuotePage() {
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-14">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-            Direct Engineering Desk
-          </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B]">
-            Request a Fixed-Price Solar PV Survey
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-700">
-            Enter your Irish Eircode to initiate a remote roof orientation check. An engineer will review your shading profile and reply {SITE_CONFIG.responseSla}.
-          </p>
-
-          <div className="mt-6 space-y-4 rounded-sm border-2 border-[#1E293B] bg-white p-5 text-sm">
-            <h2 className="font-extrabold text-[#1E293B]">What Happens After You Submit:</h2>
-            <ol className="list-decimal space-y-2 pl-5 text-slate-700">
-              <li>Automated Eircode &amp; ESB grid-phase pre-check.</li>
-              <li>Telephone review of your daytime vs. night electricity usage.</li>
-              <li>On-site structural &amp; fuse-board inspection at your convenience.</li>
-              <li>Written itemised quote with SEAI grant &amp; hardware breakdown.</li>
-            </ol>
-          </div>
-        </div>
-
-        <div className="lg:col-span-7">
-          <LeadForm />
-        </div>
-      </div>
-    </div>
-  )
-}
-</file>
-
-<file path="src/pages/SolutionsPage.jsx">
-import { Link } from 'react-router-dom'
-
-const PACKAGES = [
-  {
-    name: 'Residential Solar PV + Hybrid Battery',
-    audience: 'Detached & Semi-Detached Homes',
-    priceNote: '[PLACEHOLDER: From €X,XXX after eligible SEAI Grant — subject to site survey]',
-    specs: [
-      'Monocrystalline N-Type TopCon Modules ([PLACEHOLDER: e.g. 440W–455W])',
-      'Hybrid String Inverter with Automatic Backup Option',
-      'LiFePO4 Modular Battery Storage ([PLACEHOLDER: 5 kWh – 15 kWh])',
-      'Hot Water Diverter (Eddi / Immersun compatible)',
-      'ESB Networks NC6 Application & Safe Electric Cert Included',
-    ],
-  },
-  {
-    name: 'Home Solar + EV Smart Charging Bundle',
-    audience: 'EV Owners & Heat Pump Homes',
-    priceNote: '[PLACEHOLDER: From €X,XXX after eligible SEAI Grants — subject to site survey]',
-    specs: [
-      'High-Output Dual-Orientation Roof Array (East/West or South)',
-      '7.4 kW Solar-Surplus Smart EV Charger (Tethered or Untethered)',
-      'Load-Management CT Clamp for Main ESB Cut-Out Protection',
-      'App-Based Tariff Scheduling for Night-Rate EV Charging',
-      'Full SEAI Solar & EV Charger Grant Documentation Pack',
-    ],
-  },
-  {
-    name: 'Commercial & Agricultural 3-Phase PV',
-    audience: 'Warehouses, Retail, Offices & Dairy Farms',
-    priceNote: '[PLACEHOLDER: Custom Commercial Proposal — subject to ESB NC7 & load profile]',
-    specs: [
-      'Three-Phase Commercial String Inverters with String-Level Monitoring',
-      'Non-Penetrative Standing Seam or Heavy-Duty Purlin Racking',
-      'G99 / EN 50549 Grid Protection Relay & Export Limitation Control',
-      'SEAI Non-Domestic Microgen Grant (NDMG) Technical Support',
-      'Scheduled Annual O&M Thermal Drone & IV-Curve Inspection Option',
-    ],
-  },
-]
-
-export default function SolutionsPage() {
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-14">
-      <div className="max-w-3xl">
-        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-          Hardware &amp; Engineering Scope
-        </span>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
-          Residential &amp; Commercial Solar PV Systems
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-700">
-          Transparent component specifications designed for Irish weather exposure, single-phase and three-phase ESB Networks connections, and long-term serviceability.
-        </p>
-      </div>
-
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {PACKAGES.map((pkg) => (
-          <section
-            key={pkg.name}
-            className="flex flex-col justify-between rounded-sm border-2 border-[#1E293B] bg-white p-6"
-          >
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
-                {pkg.audience}
-              </span>
-              <h2 className="mt-2 text-xl font-extrabold text-[#1E293B]">{pkg.name}</h2>
-              <p className="mt-3 rounded-sm border border-slate-200 bg-[#F8FAFC] p-3 text-xs font-bold text-slate-800 tabular-nums">
-                {pkg.priceNote}
-              </p>
-
-              <ul className="mt-5 space-y-3 text-sm text-slate-700">
-                {pkg.specs.map((spec) => (
-                  <li key={spec} className="flex items-start gap-2.5">
-                    <span className="mt-1 h-2 w-2 shrink-0 bg-[#047857]" aria-hidden="true" />
-                    <span>{spec}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-8 pt-4">
-              <Link
-                to="/quote"
-                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
-              >
-                Request Site Survey for This System
-              </Link>
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
-  )
-}
-</file>
-
-<file path="src/pages/ThankYouPage.jsx">
-import { Link, useLocation } from 'react-router-dom'
-import { SITE_CONFIG } from '../data/siteConfig'
-
-export default function ThankYouPage() {
-  const { state } = useLocation()
-  const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
-  const eircode = state?.eircode || '[Eircode Submitted]'
-
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-16">
-      <section className="rounded-sm border-2 border-[#1E293B] bg-white p-8 shadow-sm">
-        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-          Enquiry Logged &amp; Routed
-        </span>
-
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#1E293B]">
-          Thank You{state?.fullName ? `, ${state.fullName}` : ''} — Your Eircode Feasibility Check Is Underway
-        </h1>
-
-        <p className="mt-3 text-base leading-relaxed text-slate-700">
-          Our engineering team has received your solar assessment request for <strong className="tabular-nums">{eircode}</strong> and will contact you {SITE_CONFIG.responseSla}.
-        </p>
-
-        <div className="mt-6 rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4 font-mono text-sm tabular-nums">
-          <span className="block text-xs font-bold uppercase text-slate-500">Reference ID</span>
-          <span className="mt-1 block font-extrabold text-[#1E293B]">{referenceId}</span>
-        </div>
-
-        {/* Post-Conversion Cognitive Dissonance Reduction Checklist */}
-        <div className="mt-8 border-t-2 border-slate-200 pt-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            Optional Preparation Checklist for Your Survey Call
-          </h2>
-          <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
-            <li>• Locate your 11-digit <strong>MPRN</strong> on the top right of a recent electricity bill (required for SEAI &amp; ESB NC6 checks).</li>
-            <li>• Note the approximate year your home or commercial unit was built (relevant for SEAI pre-2021 rules).</li>
-            <li>• Check if your main consumer unit (fuse board) is easily accessible for a quick photo during the site audit.</li>
-          </ul>
-        </div>
-
-        <div className="mt-8">
-          <Link
-            to="/"
-            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-6 py-3 text-sm font-extrabold text-white hover:bg-slate-800"
-          >
-            ← Return to Overview
-          </Link>
-        </div>
-      </section>
-    </div>
-  )
-}
-</file>
-
-<file path="vercel.json">
-{
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains; preload"
-        },
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script';"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
-        }
-      ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/$1"
-    },
-    {
-      "source": "/((?!.*\\.).*)",
-      "destination": "/index.html"
-    }
-  ]
 }
 </file>
 
@@ -2336,12 +2140,347 @@ export default function SystemEstimator({ onSelectProfile }) {
               roofType,
             })
           }
-          className="min-h-[56px] shrink-0 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#EA580C] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
+          className="min-h-[56px] shrink-0 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
         >
           Lock Spec &amp; Check Eircode →
         </button>
       </div>
     </section>
+  )
+}
+</file>
+
+<file path="src/pages/ProcessGrantsPage.jsx">
+import { Link } from '../lib/router'
+
+export default function ProcessGrantsPage() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-14">
+      <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
+        Regulatory &amp; Grant Compliance (Ireland)
+      </span>
+      <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
+        SEAI Grants &amp; ESB Networks Grid Connection Process
+      </h1>
+      <p className="mt-3 text-base leading-relaxed text-slate-700">
+        Grant approvals and grid notifications must follow strict chronological rules in Ireland. Starting installation work before SEAI grant offer approval invalidates residential grant eligibility.
+      </p>
+
+      <div className="mt-10 space-y-6">
+        <section className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
+          <h2 className="text-lg font-extrabold text-[#1E293B]">
+            1. SEAI Solar Electricity Grant Administration
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">
+            [PLACEHOLDER: Describe your exact SEAI grant workflow here — e.g., assistance with MPRN submission, waiting for formal SEAI Grant Offer letter prior to roof installation, post-works BER assessment coordination, and Declaration of Works sign-off.]
+          </p>
+        </section>
+
+        <section className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
+          <h2 className="text-lg font-extrabold text-[#1E293B]">
+            2. ESB Networks NC6 &amp; NC7 Micro-Generation Notifications
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">
+            For inverter capacities up to 6 kVA single-phase (or 11 kVA three-phase), an NC6 form must be submitted to ESB Networks at least 20 working days prior to commissioning. Systems above these thresholds require formal NC7 prior approval before installation.
+          </p>
+        </section>
+
+        <section className="rounded-sm border-2 border-[#1E293B] bg-white p-6">
+          <h2 className="text-lg font-extrabold text-[#1E293B]">
+            3. Clean Export Guarantee (CEG) &amp; Smart Meter Readiness
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">
+            Once ESB Networks processes the NC6/NC7 completion notice and confirms smart meter configuration, your electricity supplier establishes export metering for surplus electricity exported to the national grid.
+          </p>
+        </section>
+      </div>
+
+      <div className="mt-10">
+        <Link
+          to="/quote"
+          className="inline-flex min-h-[56px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-8 py-3.5 text-base font-extrabold text-white hover:bg-[#9A3412]"
+        >
+          Start Your Eircode &amp; MPRN Eligibility Check →
+        </Link>
+      </div>
+    </div>
+  )
+}
+</file>
+
+<file path="src/pages/SolutionsPage.jsx">
+import { Link } from '../lib/router'
+
+const PACKAGES = [
+  {
+    name: 'Residential Solar PV + Hybrid Battery',
+    audience: 'Detached & Semi-Detached Homes',
+    priceNote: '[PLACEHOLDER: From €X,XXX after eligible SEAI Grant — subject to site survey]',
+    specs: [
+      'Monocrystalline N-Type TopCon Modules ([PLACEHOLDER: e.g. 440W–455W])',
+      'Hybrid String Inverter with Automatic Backup Option',
+      'LiFePO4 Modular Battery Storage ([PLACEHOLDER: 5 kWh – 15 kWh])',
+      'Hot Water Diverter (Eddi / Immersun compatible)',
+      'ESB Networks NC6 Application & Safe Electric Cert Included',
+    ],
+  },
+  {
+    name: 'Home Solar + EV Smart Charging Bundle',
+    audience: 'EV Owners & Heat Pump Homes',
+    priceNote: '[PLACEHOLDER: From €X,XXX after eligible SEAI Grants — subject to site survey]',
+    specs: [
+      'High-Output Dual-Orientation Roof Array (East/West or South)',
+      '7.4 kW Solar-Surplus Smart EV Charger (Tethered or Untethered)',
+      'Load-Management CT Clamp for Main ESB Cut-Out Protection',
+      'App-Based Tariff Scheduling for Night-Rate EV Charging',
+      'Full SEAI Solar & EV Charger Grant Documentation Pack',
+    ],
+  },
+  {
+    name: 'Commercial & Agricultural 3-Phase PV',
+    audience: 'Warehouses, Retail, Offices & Dairy Farms',
+    priceNote: '[PLACEHOLDER: Custom Commercial Proposal — subject to ESB NC7 & load profile]',
+    specs: [
+      'Three-Phase Commercial String Inverters with String-Level Monitoring',
+      'Non-Penetrative Standing Seam or Heavy-Duty Purlin Racking',
+      'G99 / EN 50549 Grid Protection Relay & Export Limitation Control',
+      'SEAI Non-Domestic Microgen Grant (NDMG) Technical Support',
+      'Scheduled Annual O&M Thermal Drone & IV-Curve Inspection Option',
+    ],
+  },
+]
+
+export default function SolutionsPage() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-14">
+      <div className="max-w-3xl">
+        <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
+          Hardware &amp; Engineering Scope
+        </span>
+        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl">
+          Residential &amp; Commercial Solar PV Systems
+        </h1>
+        <p className="mt-3 text-base leading-relaxed text-slate-700">
+          Transparent component specifications designed for Irish weather exposure, single-phase and three-phase ESB Networks connections, and long-term serviceability.
+        </p>
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {PACKAGES.map((pkg) => (
+          <section
+            key={pkg.name}
+            className="flex flex-col justify-between rounded-sm border-2 border-[#1E293B] bg-white p-6"
+          >
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                {pkg.audience}
+              </span>
+              <h2 className="mt-2 text-xl font-extrabold text-[#1E293B]">{pkg.name}</h2>
+              <p className="mt-3 rounded-sm border border-slate-200 bg-[#F8FAFC] p-3 text-xs font-bold text-slate-800 tabular-nums">
+                {pkg.priceNote}
+              </p>
+
+              <ul className="mt-5 space-y-3 text-sm text-slate-700">
+                {pkg.specs.map((spec) => (
+                  <li key={spec} className="flex items-start gap-2.5">
+                    <span className="mt-1 h-2 w-2 shrink-0 bg-[#047857]" aria-hidden="true" />
+                    <span>{spec}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-8 pt-4">
+              <Link
+                to="/quote"
+                className="flex min-h-[56px] w-full items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
+              >
+                Request Site Survey for This System
+              </Link>
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+</file>
+
+<file path="src/components/CookieConsent.jsx">
+import { useEffect, useState } from 'react'
+import { Link } from '../lib/router'
+import { applyConsentPreferences, getStoredConsent } from '../lib/consentManager'
+
+export default function CookieConsent({ forceOpen, onCloseForce }) {
+  const [visible, setVisible] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
+  const [analytics, setAnalytics] = useState(false)
+  const [marketing, setMarketing] = useState(false)
+
+  useEffect(() => {
+    const existing = getStoredConsent()
+    if (!existing) {
+      const revealBanner = () => setVisible(true)
+      const events = ['pointerdown', 'mousemove', 'keydown', 'scroll', 'touchstart']
+      events.forEach((evt) => window.addEventListener(evt, revealBanner, { once: true, passive: true }))
+
+      return () => {
+        events.forEach((evt) => window.removeEventListener(evt, revealBanner))
+      }
+    }
+    setAnalytics(existing.analytics)
+    setMarketing(existing.marketing)
+  }, [])
+
+  useEffect(() => {
+    if (forceOpen) {
+      const existing = getStoredConsent()
+      setAnalytics(existing ? existing.analytics : false)
+      setMarketing(existing ? existing.marketing : false)
+      setVisible(true)
+    }
+  }, [forceOpen])
+
+  useEffect(() => {
+    if (!visible) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && getStoredConsent()) {
+        setVisible(false)
+        onCloseForce?.()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [visible, onCloseForce])
+
+  if (!visible) return null
+
+  const handleRejectAll = () => {
+    applyConsentPreferences({ analytics: false, marketing: false })
+    setVisible(false)
+    onCloseForce?.()
+  }
+
+  const handleAcceptAll = () => {
+    applyConsentPreferences({ analytics: true, marketing: true })
+    setVisible(false)
+    onCloseForce?.()
+  }
+
+  const handleSaveCustom = () => {
+    applyConsentPreferences({ analytics, marketing })
+    setVisible(false)
+    onCloseForce?.()
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cookie-consent-title"
+      className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-[#1E293B] bg-white p-4 shadow-2xl sm:p-6"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <h2 id="cookie-consent-title" className="text-base font-bold text-[#1E293B]">
+              Cookie &amp; Privacy Preferences (Ireland / EU ePrivacy)
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+              We use strictly necessary cookies to ensure form security and Eircode session stability. With your prior opt-in consent under the Irish ePrivacy Regulations (S.I. No. 336/2011) and EU GDPR, we also use analytics to improve quote accuracy. Read our{' '}
+              <Link to="/privacy-policy" className="font-semibold text-[#1E293B] underline hover:text-[#EA580C]">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </div>
+
+          {/* Level-1 Equal-Prominence Buttons (No Dark Patterns) */}
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={handleRejectAll}
+              className="min-h-[52px] min-w-[140px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-sm font-bold text-[#1E293B] transition hover:bg-slate-100"
+            >
+              Reject All
+            </button>
+            <button
+              type="button"
+              onClick={handleAcceptAll}
+              className="min-h-[52px] min-w-[140px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800"
+            >
+              Accept All
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDetails((prev) => !prev)}
+              aria-expanded={showDetails}
+              className="min-h-[52px] cursor-pointer px-3 py-2 text-sm font-semibold text-slate-700 underline hover:text-[#1E293B]"
+            >
+              {showDetails ? 'Hide Options' : 'Manage Preferences'}
+            </button>
+          </div>
+        </div>
+
+        {showDetails && (
+          <div className="mt-5 border-t-2 border-slate-200 pt-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="rounded-sm border-2 border-slate-200 bg-slate-50 p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-[#1E293B]">Strictly Necessary</span>
+                  <span className="rounded-sm bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800">
+                    Always Active
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Required for CSRF protection, rate-limiting tokens, and storing your consent choice.
+                </p>
+              </div>
+
+              <label className="flex cursor-pointer flex-col justify-between rounded-sm border-2 border-slate-200 p-3.5 hover:border-slate-400">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-[#1E293B]">Analytics (Consent Mode v2)</span>
+                  <input
+                    type="checkbox"
+                    checked={analytics}
+                    onChange={(e) => setAnalytics(e.target.checked)}
+                    className="h-5 w-5 accent-[#059669]"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Measures anonymised funnel completion steps and form error rates.
+                </p>
+              </label>
+
+              <label className="flex cursor-pointer flex-col justify-between rounded-sm border-2 border-slate-200 p-3.5 hover:border-slate-400">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-[#1E293B]">Campaign Attribution</span>
+                  <input
+                    type="checkbox"
+                    checked={marketing}
+                    onChange={(e) => setMarketing(e.target.checked)}
+                    className="h-5 w-5 accent-[#059669]"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Evaluates regional solar campaign effectiveness across Ireland.
+                </p>
+              </label>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveCustom}
+                className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#059669] bg-[#059669] px-6 py-2 text-sm font-bold text-white transition hover:bg-emerald-700"
+              >
+                Save Selected Preferences
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 </file>

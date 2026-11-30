@@ -5,29 +5,29 @@ const PROPERTY_PROFILES = [
   {
     id: 'residential-standard',
     label: 'Semi-Detached / Detached Home',
-    systemSizeKwp: '[PLACEHOLDER: e.g. 4.4 – 6.2 kWp]',
-    panelCount: '[PLACEHOLDER: 10 – 14 Monocrystalline Panels]',
-    batteryOption: '[PLACEHOLDER: 5.0 kWh LFP Hybrid Battery]',
+    systemSizeKwp: '4.4 – 6.16 kWp',
+    panelCount: '10 – 14 × 440W N-Type Panels',
+    batteryOption: '5.0 kWh LFP Hybrid Battery',
     gridApplication: 'ESB Networks NC6 (Single-Phase <= 6 kVA)',
-    grantNote: '[PLACEHOLDER: Subject to SEAI Solar Electricity Grant eligibility criteria]',
+    grantNote: 'Eligible for up to €2,100 SEAI Solar Electricity Grant (pre-2021 homes)',
   },
   {
     id: 'residential-ev-hp',
     label: 'Large Home + EV / Heat Pump',
-    systemSizeKwp: '[PLACEHOLDER: e.g. 7.0 – 9.6 kWp]',
-    panelCount: '[PLACEHOLDER: 16 – 22 Monocrystalline Panels]',
-    batteryOption: '[PLACEHOLDER: 10.0 kWh LFP Hybrid Battery + Zappi/Myenergi EV]',
+    systemSizeKwp: '7.04 – 9.68 kWp',
+    panelCount: '16 – 22 × 440W All-Black Panels',
+    batteryOption: '10.0 kWh LFP Battery + 7.4 kW Smart EV',
     gridApplication: 'ESB Networks NC6 / NC7 Notification',
-    grantNote: '[PLACEHOLDER: Subject to SEAI Solar Electricity Grant & EV Charger Grant rules]',
+    grantNote: 'Eligible for SEAI Solar PV Grant + €300 Home Charger Grant',
   },
   {
     id: 'commercial-agri',
     label: 'Commercial Warehouse / Agri Building',
-    systemSizeKwp: '[PLACEHOLDER: e.g. 25 – 150 kWp]',
-    panelCount: '[PLACEHOLDER: 55 – 330 Commercial N-Type Panels]',
-    batteryOption: '[PLACEHOLDER: Scalable 3-Phase Commercial Storage]',
+    systemSizeKwp: '25 – 150 kWp',
+    panelCount: '56 – 340 × 440W Tier-1 Modules',
+    batteryOption: '30 – 100 kWh 3-Phase Commercial LFP',
     gridApplication: 'ESB Networks NC7 (Three-Phase > 11 kVA)',
-    grantNote: '[PLACEHOLDER: Subject to SEAI Non-Domestic Microgen Grant (NDMG) & ACA rules]',
+    grantNote: 'Eligible for SEAI Non-Domestic Microgen Grant (NDMG) & 100% ACA write-off',
   },
 ]
 
@@ -61,11 +61,11 @@ export default function SystemEstimator({ onSelectProfile }) {
           </h2>
         </div>
         <p className="text-xs font-medium text-slate-600">
-          All hardware figures below are illustrative demo placeholders pending on-site structural &amp; shading analysis.
+          Indicative hardware sizing subject to on-site structural, rafter, and shading inspection.
         </p>
       </div>
 
-      {/* Step 1: Property Type Buttons (Fitts's Law >= 56px) */}
+      {/* Step 1: Property Type Buttons */}
       <div className="mt-6">
         <span className="block text-sm font-bold text-[#1E293B]">1. Select Property Category</span>
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -108,7 +108,7 @@ export default function SystemEstimator({ onSelectProfile }) {
         </select>
       </div>
 
-      {/* Technical Output Grid (Tabular Nums) */}
+      {/* Technical Output Grid */}
       <div className="mt-6 grid grid-cols-1 gap-4 border-t-2 border-slate-200 pt-6 md:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4">
           <span className="text-xs font-bold uppercase text-slate-600">Typical Array Size</span>

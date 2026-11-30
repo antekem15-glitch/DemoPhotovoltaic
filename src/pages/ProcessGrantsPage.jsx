@@ -19,7 +19,7 @@ export default function ProcessGrantsPage() {
             1. SEAI Solar Electricity Grant Administration
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-700">
-            [PLACEHOLDER: Describe your exact SEAI grant workflow here — e.g., assistance with MPRN submission, waiting for formal SEAI Grant Offer letter prior to roof installation, post-works BER assessment coordination, and Declaration of Works sign-off.]
+            We submit your 11-digit MPRN application to the SEAI portal and await formal Grant Offer approval before scheduling roof works. Following Safe Electric commissioning, we coordinate your independent post-works BER assessment and upload the signed Declaration of Works for direct grant drawdown.
           </p>
         </section>
 

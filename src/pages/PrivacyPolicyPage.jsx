@@ -30,14 +30,14 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-lg font-extrabold text-[#1E293B]">3. Processors, Hosting &amp; International Transfers (Art. 28 &amp; Chapter V GDPR)</h2>
           <p className="mt-1">
-            We use vetted infrastructure providers under Data Processing Agreements (Art. 28 GDPR), including Vercel Inc. (serverless hosting), [PLACEHOLDER: Supabase / EU-West Frankfurt database region], and [PLACEHOLDER: Transactional Email Provider]. Where data is transferred outside the EEA, transfers rely on the EU-US Data Privacy Framework or EU Standard Contractual Clauses (SCCs).
+            We use vetted infrastructure providers under Data Processing Agreements (Art. 28 GDPR), including Vercel Inc. (edge hosting), Supabase Inc. (EU-West Frankfurt database region), and Resend (transactional email notifications). Where data is transferred outside the EEA, transfers rely on the EU-US Data Privacy Framework or EU Standard Contractual Clauses (SCCs).
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-extrabold text-[#1E293B]">4. Retention Periods</h2>
+          <h2 className="text-lg font-extrabold text-[#1E293B]">4. Retention Periods &amp; Staff Image Governance</h2>
           <p className="mt-1">
-            Quote enquiries that do not result in a contract are retained for [PLACEHOLDER: 12 months] and then erased. Contract, SEAI grant, and Safe Electric certification records are retained for [PLACEHOLDER: 7 years] in compliance with Irish tax and statutory electrical safety obligations.
+            Quote enquiries that do not result in a contract are retained for 12 months and then erased. Contract, SEAI grant, and Safe Electric certification records are retained for 7 years in compliance with Irish tax and statutory electrical safety obligations. Staff portraits published on this website are reviewed quarterly against active employment records and removed upon withdrawal of consent or departure.
           </p>
         </section>
 

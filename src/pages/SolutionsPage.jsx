@@ -4,11 +4,11 @@ const PACKAGES = [
   {
     name: 'Residential Solar PV + Hybrid Battery',
     audience: 'Detached & Semi-Detached Homes',
-    priceNote: '[PLACEHOLDER: From €X,XXX after eligible SEAI Grant — subject to site survey]',
+    priceNote: 'From €6,850 net after €2,100 SEAI Grant (10-panel 4.4 kWp + 5 kWh LFP sample)',
     specs: [
-      'Monocrystalline N-Type TopCon Modules ([PLACEHOLDER: e.g. 440W–455W])',
+      'Monocrystalline N-Type TopCon Modules (440W All-Black, 25-Year Output Warranty)',
       'Hybrid String Inverter with Automatic Backup Option',
-      'LiFePO4 Modular Battery Storage ([PLACEHOLDER: 5 kWh – 15 kWh])',
+      'LiFePO4 Modular Battery Storage (5.0 kWh – 15.0 kWh)',
       'Hot Water Diverter (Eddi / Immersun compatible)',
       'ESB Networks NC6 Application & Safe Electric Cert Included',
     ],
@@ -16,9 +16,9 @@ const PACKAGES = [
   {
     name: 'Home Solar + EV Smart Charging Bundle',
     audience: 'EV Owners & Heat Pump Homes',
-    priceNote: '[PLACEHOLDER: From €X,XXX after eligible SEAI Grants — subject to site survey]',
+    priceNote: 'From €9,400 net after €2,400 combined SEAI Solar & EV Charger Grants',
     specs: [
-      'High-Output Dual-Orientation Roof Array (East/West or South)',
+      'High-Output Dual-Orientation Roof Array (East/West or South, 7.04 – 9.68 kWp)',
       '7.4 kW Solar-Surplus Smart EV Charger (Tethered or Untethered)',
       'Load-Management CT Clamp for Main ESB Cut-Out Protection',
       'App-Based Tariff Scheduling for Night-Rate EV Charging',
@@ -28,7 +28,7 @@ const PACKAGES = [
   {
     name: 'Commercial & Agricultural 3-Phase PV',
     audience: 'Warehouses, Retail, Offices & Dairy Farms',
-    priceNote: '[PLACEHOLDER: Custom Commercial Proposal — subject to ESB NC7 & load profile]',
+    priceNote: 'Custom 3-Phase Proposal (25 kWp – 150 kWp · SEAI NDMG & 100% ACA eligible)',
     specs: [
       'Three-Phase Commercial String Inverters with String-Level Monitoring',
       'Non-Penetrative Standing Seam or Heavy-Duty Purlin Racking',
