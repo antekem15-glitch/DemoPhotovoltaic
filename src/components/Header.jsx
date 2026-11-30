@@ -4,8 +4,8 @@ import { SITE_CONFIG } from '../data/siteConfig'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview' },
-  { to: '/solutions', label: 'Residential & Commercial' },
-  { to: '/process-grants', label: 'SEAI Grants & ESB Process' },
+  { to: '/solutions', label: 'Solutions' },
+  { to: '/process-grants', label: 'SEAI & ESB Process' },
   { to: '/legal-notice', label: 'Accreditations & Legal' },
 ]
 
@@ -39,8 +39,8 @@ export default function Header() {
       </div>
 
       {/* Main Navigation */}
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
-        <Link to="/" className="flex items-center gap-3 text-left">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3.5">
+        <Link to="/" className="flex shrink-0 items-center gap-3 text-left">
           <span
             aria-hidden="true"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#059669] text-white"
@@ -50,25 +50,25 @@ export default function Header() {
               <path d="M3 10h18M9 4v12M15 4v12M8 20h8M12 16v4" />
             </svg>
           </span>
-          <div>
+          <div className="whitespace-nowrap">
             <span className="block text-base font-extrabold tracking-tight text-[#1E293B]">
               {SITE_CONFIG.brandName}
             </span>
             <span className="block text-xs font-medium text-slate-600">
-              Solar PV · Battery Storage · EV Infrastructure
+              Solar PV · Battery · EV Systems
             </span>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Primary Navigation" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="Primary Navigation" className="hidden items-center gap-7 xl:flex">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `py-2 text-sm font-bold transition ${
+                `whitespace-nowrap py-2 text-sm font-bold transition ${
                   isActive
                     ? 'border-b-2 border-[#C2410C] text-[#1E293B]'
                     : 'text-slate-700 hover:text-[#1E293B]'
@@ -81,30 +81,30 @@ export default function Header() {
 
           <Link
             to="/quote"
-            className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
+            className="inline-flex min-h-[52px] shrink-0 items-center justify-center whitespace-nowrap rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#9A3412]"
           >
             Check Eircode &amp; Quote
           </Link>
         </nav>
 
-        {/* Mobile Menu Button */}
+        {/* Mobile / Tablet Menu Button */}
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav"
-          className="inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-sm border-2 border-[#1E293B] bg-white px-3 text-sm font-bold text-[#1E293B] lg:hidden"
+          className="inline-flex min-h-[52px] min-w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-bold text-[#1E293B] xl:hidden"
         >
           {mobileOpen ? 'Close' : 'Menu'}
         </button>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile / Tablet Drawer */}
       {mobileOpen && (
         <nav
           id="mobile-nav"
           aria-label="Mobile Navigation"
-          className="border-t-2 border-[#1E293B] bg-white px-4 py-4 lg:hidden"
+          className="border-t-2 border-[#1E293B] bg-white px-4 py-4 xl:hidden"
         >
           <ul className="flex flex-col gap-3">
             {NAV_ITEMS.map((item) => (
