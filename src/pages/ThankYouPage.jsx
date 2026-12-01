@@ -68,10 +68,10 @@ export default function ThankYouPage() {
 
         <div className="mt-8 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6">
           <h2 className="text-lg font-extrabold text-[#1E293B]">
-            Priority Survey Slot &amp; No-Show Reminder Setup
+            Choose a Preferred Callback Window
           </h2>
           <p className="mt-1 text-xs text-slate-600">
-            Lock in a preferred engineering call window and automated reminder cadence to keep your slot on schedule.
+            Select a convenient time for your engineering call and add it directly to your calendar.
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -105,7 +105,7 @@ export default function ThankYouPage() {
               className="h-4 w-4 accent-[#059669]"
             />
             <span>
-              Send automated 24h &amp; 2h pre-call confirmation reminder (reduces missed survey appointments)
+              Remind me before my call (24 hours and 2 hours ahead)
             </span>
           </label>
 
@@ -115,21 +115,21 @@ export default function ThankYouPage() {
               onClick={() => setSlotConfirmed(true)}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#9A3412]"
             >
-              {slotConfirmed ? 'Slot Reserved ✓' : 'Confirm Preferred Slot'}
+              {slotConfirmed ? 'Callback Window Saved ✓' : 'Save Callback Window'}
             </button>
             <button
               type="button"
               onClick={downloadCalendarInvite}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1E293B] transition hover:bg-slate-100"
             >
-              Download Calendar (.ics)
+              Add to Calendar (.ics)
             </button>
           </div>
 
           {slotConfirmed && (
             <p className="mt-3 rounded-sm border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950">
-              Reserved: {activeSlot.label} · Reminders:{' '}
-              {reminderEnabled ? 'Active (24h & 2h before call)' : 'Manual only'}
+              Saved: {activeSlot.label} · Reminders:{' '}
+              {reminderEnabled ? 'Enabled (24h & 2h before call)' : 'Off'}
             </p>
           )}
         </div>
