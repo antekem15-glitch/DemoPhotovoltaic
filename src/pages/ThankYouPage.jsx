@@ -2,33 +2,59 @@ import { useState } from 'react'
 import { Link, useLocation } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 
-const SURVEY_SLOTS = [
-  { id: 'tomorrow-0930', label: 'Tomorrow · 09:30 – 10:30 (Morning Call)' },
-  { id: 'tomorrow-1400', label: 'Tomorrow · 14:00 – 15:00 (Afternoon Call)' },
-  { id: 'thu-1030', label: 'Thursday · 10:30 – 11:30 (Engineering Review)' },
-  { id: 'fri-1300', label: 'Friday · 13:00 – 14:00 (Site & Grid Slot)' },
+const AVAILABILITY_WINDOWS = [
+  { id: 'morning', label: 'Morning (08:30 – 12:00)' },
+  { id: 'midday', label: 'Midday (12:00 – 14:30)' },
+  { id: 'afternoon', label: 'Afternoon (14:30 – 17:30)' },
+  { id: 'evening', label: 'Evening (17:30 – 19:30)' },
 ]
+
+const MAX_SELECTED_WINDOWS = 2
 
 export default function ThankYouPage() {
   const { state } = useLocation()
   const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
   const eircode = state?.eircode || '[Eircode Submitted]'
 
-  const [selectedSlotId, setSelectedSlotId] = useState(SURVEY_SLOTS[0].id)
-  const [slotConfirmed, setSlotConfirmed] = useState(false)
-  const [reminderEnabled, setReminderEnabled] = useState(true)
+  const [selectedWindowIds, setSelectedWindowIds] = useState([AVAILABILITY_WINDOWS[2].id])
+  const [saved, setSaved] = useState(false)
+  const [selectionHint, setSelectionHint] = useState('')
 
-  const activeSlot = SURVEY_SLOTS.find((s) => s.id === selectedSlotId) || SURVEY_SLOTS[0]
+  const selectedWindows = AVAILABILITY_WINDOWS.filter((w) => selectedWindowIds.includes(w.id))
+  const primaryWindow = selectedWindows[0] || AVAILABILITY_WINDOWS[2]
+
+  const toggleWindow = (windowId) => {
+    setSaved(false)
+    setSelectionHint('')
+
+    setSelectedWindowIds((prev) => {
+      if (prev.includes(windowId)) {
+        if (prev.length === 1) {
+          setSelectionHint('Please keep at least one availability window selected.')
+          return prev
+        }
+        return prev.filter((id) => id !== windowId)
+      }
+
+      if (prev.length >= MAX_SELECTED_WINDOWS) {
+        setSelectionHint(`You can select up to ${MAX_SELECTED_WINDOWS} availability windows.`)
+        return prev
+      }
+
+      return [...prev, windowId]
+    })
+  }
 
   const downloadCalendarInvite = () => {
+    const allLabels = selectedWindows.map((w) => w.label).join(' | ')
     const icsContent = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Emerald Grid Solar//Survey Booking//EN',
+      'PRODID:-//Emerald Grid Solar//Callback Availability//EN',
       'BEGIN:VEVENT',
       `UID:${referenceId}@emeraldgridsolar-demo.ie`,
-      `SUMMARY:Solar Feasibility & Survey Call (${eircode})`,
-      `DESCRIPTION:Reference: ${referenceId} | Slot: ${activeSlot.label}`,
+      `SUMMARY:Solar Callback Window (${eircode})`,
+      `DESCRIPTION:Reference: ${referenceId} | Preferred Availability: ${allLabels}`,
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n')
@@ -37,7 +63,7 @@ export default function ThankYouPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `solar-survey-${referenceId}.ics`
+    link.download = `solar-callback-${referenceId}.ics`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -57,7 +83,7 @@ export default function ThankYouPage() {
 
         <p className="mt-3 text-base leading-relaxed text-slate-700">
           Our engineering team has received your solar assessment request for{' '}
-          <strong className="tabular-nums">{eircode}</strong> and will contact you{' '}
+          <strong className="tabular-nums">{eircode}</strong> and will reach out{' '}
           {SITE_CONFIG.responseSla}.
         </p>
 
@@ -67,69 +93,63 @@ export default function ThankYouPage() {
         </div>
 
         <div className="mt-8 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            Choose a Preferred Callback Window
-          </h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-[#1E293B]">
+              When Are You Best Reachable?
+            </h2>
+            <span className="text-xs font-bold text-slate-600 tabular-nums">
+              {selectedWindows.length} of {MAX_SELECTED_WINDOWS} selected
+            </span>
+          </div>
           <p className="mt-1 text-xs text-slate-600">
-            Select a convenient time for your engineering call and add it directly to your calendar.
+            Select up to two times that suit you best — our team will get in touch within your preferred window.
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {SURVEY_SLOTS.map((slot) => {
-              const isSelected = slot.id === selectedSlotId
+            {AVAILABILITY_WINDOWS.map((win) => {
+              const isSelected = selectedWindowIds.includes(win.id)
               return (
                 <button
-                  key={slot.id}
+                  key={win.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedSlotId(slot.id)
-                    setSlotConfirmed(false)
-                  }}
+                  aria-pressed={isSelected}
+                  onClick={() => toggleWindow(win.id)}
                   className={`min-h-[48px] cursor-pointer rounded-sm border-2 px-3.5 py-2.5 text-left text-xs font-bold transition ${
                     isSelected
                       ? 'border-[#1E293B] bg-[#1E293B] text-white'
                       : 'border-slate-300 bg-white text-[#1E293B] hover:border-[#1E293B]'
                   }`}
                 >
-                  {slot.label}
+                  {win.label}
                 </button>
               )
             })}
           </div>
 
-          <label className="mt-4 flex cursor-pointer items-center gap-3 text-xs font-semibold text-slate-700">
-            <input
-              type="checkbox"
-              checked={reminderEnabled}
-              onChange={(e) => setReminderEnabled(e.target.checked)}
-              className="h-4 w-4 accent-[#059669]"
-            />
-            <span>
-              Remind me before my call (24 hours and 2 hours ahead)
-            </span>
-          </label>
+          {selectionHint && (
+            <p className="mt-2.5 text-xs font-semibold text-[#9A3412]">{selectionHint}</p>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => setSlotConfirmed(true)}
+              onClick={() => setSaved(true)}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#9A3412]"
             >
-              {slotConfirmed ? 'Callback Window Saved ✓' : 'Save Callback Window'}
+              {saved ? 'Availability Saved ✓' : 'Save Availability'}
             </button>
             <button
               type="button"
               onClick={downloadCalendarInvite}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1E293B] transition hover:bg-slate-100"
             >
-              Add to Calendar (.ics)
+              Save to Calendar (.ics)
             </button>
           </div>
 
-          {slotConfirmed && (
+          {saved && (
             <p className="mt-3 rounded-sm border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950">
-              Saved: {activeSlot.label} · Reminders:{' '}
-              {reminderEnabled ? 'Enabled (24h & 2h before call)' : 'Off'}
+              Preferred reachability: {selectedWindows.map((w) => w.label).join(' · ')} (Primary: {primaryWindow.label})
             </p>
           )}
         </div>
