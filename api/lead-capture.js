@@ -1,7 +1,12 @@
 // api/lead-capture.js — Vercel Serverless Function (Node.js Runtime)
 import crypto from 'node:crypto'
 
-const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
+const POSTAL_REGEX_BY_REGION = {
+  dach: /^[0-9]{4,5}$/,
+  ie: /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i,
+  uk: /^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$/i,
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const rateLimitMap = new Map()
@@ -36,7 +41,7 @@ async function triggerAlertWebhook(context, errorMessage) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        service: 'emerald-grid-solar-ie-lead-capture',
+        service: 'multi-niche-lead-capture',
         severity: 'ERROR',
         context,
         error: errorMessage,
@@ -48,33 +53,45 @@ async function triggerAlertWebhook(context, errorMessage) {
   }
 }
 
-function buildFallbackTriage({
-  offerId,
-  roofType,
-  monthlyBillRange,
-  routingQueue,
-  propertyOwnership,
-  projectTimeline,
-}) {
+function resolveRoutingQueue(presetId, offerId, monthlyBillRange) {
+  const highSpend = /über\s*450|over\s*[€£]?\s*450|40\.000|100\.000|7\.500|20\.000|eingriff|procedure/i.test(
+    monthlyBillRange
+  )
+
+  switch (presetId) {
+    case 'aesthetic_medical':
+      return highSpend ? 'PRIORITY_CONSULTATION_DESK' : 'PATIENT_CONCIERGE_DESK'
+    case 'construction_reno':
+      return offerId === 'wintergarden-pool' || highSpend
+        ? 'HIGH_BUDGET_PROJECT_DESK'
+        : 'STANDARD_RENOVATION_DESK'
+    case 'b2b_consulting':
+      return offerId === 'tax-audit-legal' || offerId === 'recruiting-exec' || highSpend
+        ? 'PARTNER_EXECUTIVE_DESK'
+        : 'B2B_ADVISORY_DESK'
+    case 'energy_hvac':
+    default:
+      return offerId === 'heat-pump-hvac' || offerId === 'heating-renovation' || highSpend
+        ? 'HIGH_VALUE_ENERGY_DESK'
+        : 'STANDARD_ENERGY_DESK'
+  }
+}
+
+function buildFallbackTriage(payload) {
   const isHigh =
-    offerId === 'commercial-agri' ||
-    offerId === 'residential-ev-hp' ||
-    /over\s*[€£]?\s*450|250\s*[–-]\s*[€£]?\s*450|3-phase|commercial/i.test(monthlyBillRange)
+    payload.routingQueue.includes('HIGH_') ||
+    payload.routingQueue.includes('PRIORITY_') ||
+    payload.routingQueue.includes('PARTNER_')
 
   return {
     score: isHigh ? 'HIGH' : 'STANDARD',
-    leadTier: isHigh ? 'ENTERPRISE_FAST_TRACK' : 'QUALIFIED_STANDARD',
-    estimatedDealValue:
-      offerId === 'commercial-agri'
-        ? '€28,000 – €95,000+'
-        : offerId === 'residential-ev-hp'
-          ? '€11,500 – €16,500'
-          : '€8,500 – €12,000',
-    priorityLabel: isHigh ? 'P1 — Fast-Track Callback' : 'P2 — Standard Queue',
-    summary: `${routingQueue} (${propertyOwnership || 'Owner'}) for ${offerId} (${roofType || 'roof unspecified'}), spend "${monthlyBillRange || 'unspecified'}", timeline "${projectTimeline || 'n/a'}".`,
+    leadTier: isHigh ? 'PRIORITY_FAST_TRACK' : 'QUALIFIED_STANDARD',
+    estimatedDealValue: isHigh ? 'Priority / High-Value Scope' : 'Standard Qualified Scope',
+    priorityLabel: isHigh ? 'P1 — Fast-Track Follow-Up' : 'P2 — Standard Queue',
+    summary: `[${payload.presetId}] ${payload.routingQueue} (${payload.propertyOwnership || 'Contact'}) for ${payload.offerId} (${payload.monthlyBillRange || 'n/a'}), timeline "${payload.projectTimeline || 'n/a'}".`,
     recommendedAction: isHigh
-      ? 'Prioritise same-day engineering callback and verify grid/load profile.'
-      : 'Confirm roof orientation, MPRN/usage details, and schedule technical survey.',
+      ? 'Prioritise timely callback and verify key requirements.'
+      : 'Review details and schedule initial consultation.',
   }
 }
 
@@ -84,15 +101,16 @@ async function runAiLeadTriage(payload) {
   const geminiKey = process.env.GEMINI_API_KEY
 
   const prompt = [
-    'Classify this inbound solar/energy lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), leadTier (string), estimatedDealValue (string), priorityLabel (string), summary (max 28 words), recommendedAction (max 22 words).',
+    'Classify this inbound lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), leadTier (string), estimatedDealValue (string), priorityLabel (string), summary (max 28 words), recommendedAction (max 22 words).',
+    `Preset/Vertical: ${payload.presetId}`,
+    `Language: ${payload.lang}`,
     `Queue: ${payload.routingQueue}`,
-    `Offer: ${payload.offerId}`,
-    `Ownership: ${payload.propertyOwnership || 'n/a'}`,
-    `Building Age: ${payload.propertyAge || 'n/a'}`,
+    `Category: ${payload.offerId}`,
+    `Role/Ownership: ${payload.propertyOwnership || 'n/a'}`,
+    `Context/Size: ${payload.propertyAge || 'n/a'}`,
     `Timeline: ${payload.projectTimeline || 'n/a'}`,
-    `Roof: ${payload.roofType || 'n/a'}`,
-    `Monthly Spend: ${payload.monthlyBillRange || 'n/a'}`,
-    `Postcode/Eircode: ${payload.eircode}`,
+    `Metric/Budget: ${payload.monthlyBillRange || 'n/a'}`,
+    `Postal Code: ${payload.eircode}`,
   ].join('\n')
 
   try {
@@ -231,7 +249,7 @@ async function dispatchCrmAndChannelWebhooks(leadRecord, triage) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: `[${triage.score} · ${triage.leadTier}] ${leadRecord.reference_id} — ${leadRecord.full_name} (${leadRecord.eircode}) | Est: ${triage.estimatedDealValue} | ${triage.summary}`,
+          text: `[${triage.score} · ${triage.leadTier}] ${leadRecord.reference_id} — ${leadRecord.full_name} (${leadRecord.eircode}) | ${triage.summary}`,
         }),
       })
     } catch (chanErr) {
@@ -276,11 +294,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, referenceId: 'FILTERED' })
     }
 
-    const eircode = sanitizeText(body.eircode, 10).toUpperCase()
+    const presetId = sanitizeText(body.presetId, 40) || 'energy_hvac'
+    const lang = sanitizeText(body.lang, 10) === 'en' ? 'en' : 'de'
+    const region = sanitizeText(body.region, 20) || 'dach'
+    const postalRegex = POSTAL_REGEX_BY_REGION[region] || POSTAL_REGEX_BY_REGION.dach
+
+    const eircode = sanitizeText(body.eircode, 12).toUpperCase()
     const fullName = sanitizeText(body.fullName, 120)
     const email = sanitizeText(body.email, 160).toLowerCase()
     const phone = sanitizeText(body.phone, 40)
-    const offerId = sanitizeText(body.offerId, 60) || 'residential-standard'
+    const offerId = sanitizeText(body.offerId, 60) || 'standard'
     const roofType = sanitizeText(body.roofType, 80)
     const monthlyBillRange = sanitizeText(body.monthlyBillRange, 80)
     const propertyOwnership = sanitizeText(body.propertyOwnership, 80)
@@ -290,25 +313,32 @@ export default async function handler(req, res) {
     const gdprConsent = Boolean(body.gdprConsent)
     const marketingOptIn = Boolean(body.marketingOptIn)
 
-    if (!EIRCODE_REGEX.test(eircode)) {
-      return res.status(400).json({ ok: false, message: 'Invalid Irish Eircode format.' })
+    if (!postalRegex.test(eircode)) {
+      return res.status(400).json({
+        ok: false,
+        message: lang === 'de' ? 'Ungültige Postleitzahl.' : 'Invalid postal code format.',
+      })
     }
     if (fullName.length < 2 || !EMAIL_REGEX.test(email) || phone.length < 7 || !gdprConsent) {
       return res.status(400).json({
         ok: false,
-        message: 'Required contact fields or GDPR consent missing.',
+        message:
+          lang === 'de'
+            ? 'Pflichtfelder oder Einwilligung fehlen.'
+            : 'Required contact fields or consent missing.',
       })
     }
 
-    const referenceId = `EGS-${new Date().getFullYear()}-${crypto
+    const referenceId = `LD-${new Date().getFullYear()}-${crypto
       .randomBytes(3)
       .toString('hex')
       .toUpperCase()}`
 
-    const routingQueue =
-      offerId === 'commercial-agri' ? 'COMMERCIAL_3PHASE_DESK' : 'RESIDENTIAL_SEAI_DESK'
+    const routingQueue = resolveRoutingQueue(presetId, offerId, monthlyBillRange)
 
     const triage = await runAiLeadTriage({
+      presetId,
+      lang,
       offerId,
       roofType,
       monthlyBillRange,
@@ -319,19 +349,19 @@ export default async function handler(req, res) {
       eircode,
     })
 
-    const isHighValueLead =
-      triage.score === 'HIGH' ||
-      offerId === 'commercial-agri' ||
-      offerId === 'residential-ev-hp'
+    const isHighValueLead = triage.score === 'HIGH'
 
     const leadRecord = {
       reference_id: referenceId,
-      jurisdiction: 'IE',
+      jurisdiction: region.toUpperCase(),
       routing_queue: routingQueue,
       eircode,
       offer_id: offerId,
       roof_type: roofType,
       monthly_bill_range: monthlyBillRange,
+      property_ownership: propertyOwnership,
+      property_age: propertyAge,
+      project_timeline: projectTimeline,
       full_name: fullName,
       email,
       phone,
@@ -381,23 +411,23 @@ export default async function handler(req, res) {
             to: [notifyTo],
             subject: `[${triage.score} · ${routingQueue}] Lead ${referenceId} — ${eircode}`,
             text: [
+              `Preset: ${presetId} (${lang.toUpperCase()})`,
               `AI Triage Score: ${triage.score} (${triage.priorityLabel})`,
-              `Lead Tier: ${triage.leadTier} | Est. Deal Value: ${triage.estimatedDealValue}`,
+              `Lead Tier: ${triage.leadTier} | Scope: ${triage.estimatedDealValue}`,
               `Summary: ${triage.summary}`,
               `Recommended Action: ${triage.recommendedAction}`,
               '',
               `Reference: ${referenceId}`,
               `Queue: ${routingQueue}`,
-              `Eircode: ${eircode}`,
+              `Postal/Code: ${eircode}`,
               `Name: ${fullName}`,
               `Email: ${email}`,
               `Phone: ${phone}`,
-              `System: ${offerId}`,
-              `Ownership: ${propertyOwnership}`,
-              `Building Age: ${propertyAge}`,
+              `Category: ${offerId}`,
+              `Role/Ownership: ${propertyOwnership}`,
+              `Context/Size: ${propertyAge}`,
               `Timeline: ${projectTimeline}`,
-              `Roof: ${roofType}`,
-              `Bill: ${monthlyBillRange}`,
+              `Budget/Spend: ${monthlyBillRange}`,
               `Marketing Opt-In: ${marketingOptIn}`,
             ].join('\n'),
           }),
@@ -444,7 +474,7 @@ export default async function handler(req, res) {
     await triggerAlertWebhook('POST /api/lead-capture', err.message || 'Unknown error')
     return res.status(500).json({
       ok: false,
-      message: 'We could not process your request right now. Please try again or call our Irish office.',
+      message: 'We could not process your request right now. Please try again.',
     })
   }
 }

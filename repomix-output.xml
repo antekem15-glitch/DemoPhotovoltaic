@@ -56,6 +56,8 @@ src/
     LeadForm.jsx
     PhotoSlot.jsx
     SystemEstimator.jsx
+  config/
+    presets.js
   data/
     siteConfig.js
   lib/
@@ -87,6 +89,702 @@ vite.config.js
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="src/config/presets.js">
+// src/config/presets.js
+
+export const ACTIVE_PRESET_ID = 'energy_hvac' // 'energy_hvac' | 'aesthetic_medical' | 'construction_reno' | 'b2b_consulting'
+export const ACTIVE_LANG = 'de' // 'de' | 'en'
+
+export const REGION_RULES = {
+  dach: {
+    regex: /^[0-9]{4,5}$/,
+    placeholder: {
+      de: 'z. B. 1010 oder 80331',
+      en: 'e.g. 1010 or 80331',
+    },
+    label: {
+      de: 'Postleitzahl (AT / DE)',
+      en: 'Postal Code (AT / DE)',
+    },
+    invalidMsg: {
+      de: 'Bitte geben Sie eine gültige 4- oder 5-stellige Postleitzahl ein.',
+      en: 'Please enter a valid 4- or 5-digit postal code.',
+    },
+  },
+  ie: {
+    regex: /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i,
+    placeholder: {
+      de: 'z. B. D02 X285',
+      en: 'e.g. D02 X285',
+    },
+    label: {
+      de: 'Eircode (Irland)',
+      en: 'Irish Eircode',
+    },
+    invalidMsg: {
+      de: 'Bitte geben Sie einen gültigen Eircode ein (z. B. D02 X285).',
+      en: 'Please enter a valid 7-character Irish Eircode (e.g., D02 X285).',
+    },
+  },
+  uk: {
+    regex: /^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$/i,
+    placeholder: {
+      de: 'z. B. SW1A 1AA',
+      en: 'e.g. SW1A 1AA',
+    },
+    label: {
+      de: 'Postcode (UK)',
+      en: 'UK Postcode',
+    },
+    invalidMsg: {
+      de: 'Bitte geben Sie eine gültige britische Postleitzahl ein.',
+      en: 'Please enter a valid UK postcode.',
+    },
+  },
+}
+
+export const PRESETS = {
+  energy_hvac: {
+    id: 'energy_hvac',
+    region: 'dach', // 'dach' | 'ie' | 'uk'
+    routingQueues: {
+      high: 'HIGH_VALUE_ENERGY_DESK',
+      standard: 'STANDARD_ENERGY_DESK',
+    },
+    de: {
+      badge: 'Schritt {step} von 3',
+      regionTag: 'DACH',
+      stepTitles: {
+        1: 'Standort & Energiebedarf prüfen',
+        2: 'Gebäude & Umsetzungsrahmen',
+        3: 'Kontaktdaten für Erstprüfung',
+      },
+      postalHint: 'Prüfung der regionalen Einsatzabdeckung und technischen Rahmenbedingungen.',
+      categoryLabel: 'Leistungsbereich',
+      categories: [
+        { value: 'pv-storage', label: 'Photovoltaik & Speicher' },
+        { value: 'heat-pump-hvac', label: 'Wärmepumpe, Klima & Lüftung' },
+        { value: 'heating-renovation', label: 'Heizungssanierung & Haustechnik' },
+      ],
+      metricLabel: 'Aktueller monatlicher Energie-/Heizaufwand',
+      metrics: [
+        { value: 'Unter 150 € / Monat', label: 'Unter 150 € / Monat' },
+        { value: '150 – 250 € / Monat', label: '150 – 250 € / Monat' },
+        { value: '250 – 450 € / Monat', label: '250 – 450 € / Monat' },
+        { value: 'Über 450 € / Monat', label: 'Über 450 € / Monat' },
+      ],
+      step1Cta: 'Standort prüfen & weiter →',
+      step1Subnote: 'Unverbindliche Ersteinschätzung · Rückmeldung zeitnah',
+      ownershipLabel: 'Eigentumsverhältnis / Rolle',
+      ownershipOptions: [
+        'Eigentümer / Hausbesitzer',
+        'Gewerbe / Betriebsleitung',
+        'Landwirtschaft / Betrieb',
+        'Verwaltung / Bevollmächtigte Person',
+      ],
+      contextLabel: 'Gebäudebestand & Förderkontext',
+      contextOptions: [
+        'Bestandsgebäude (Förder-/Sanierungsprüfung relevant)',
+        'Neubau / geplanter Neubau',
+        'Gewerbe- oder Agrarobjekt',
+      ],
+      timelineLabel: 'Geplanter Umsetzungszeitraum',
+      timelineOptions: [
+        'Kurzfristig (innerhalb von 30 Tagen)',
+        'In 1 – 3 Monaten',
+        'Nächstes Quartal / Planung',
+      ],
+      backBtn: '← Zurück',
+      step2Cta: 'Weiter zu Kontaktdaten →',
+      fullNameLabel: 'Vollständiger Name',
+      emailLabel: 'E-Mail-Adresse',
+      phoneLabel: 'Telefonnummer',
+      phonePlaceholder: '+43 1 555 0190',
+      gdprText: 'Ich bin damit einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage und Kontaktaufnahme verarbeitet werden. Die Einwilligung ist jederzeit widerrufbar.',
+      marketingText: 'Optional: Informationen zu Förderungen, Effizienzlösungen und aktuellen Angeboten erhalten.',
+      submitBtn: 'Erstprüfung & Angebot anfordern',
+      submittingBtn: 'Wird gesendet...',
+      submitSubnote: 'Transparente Ersteinschätzung · Keine Vorauszahlung vor Ort',
+      thankYou: {
+        badge: 'Anfrage erfasst',
+        title: 'Vielen Dank{name}, Ihre Anfrage wird geprüft',
+        lead: 'Wir haben Ihre Anfrage für {postal} erhalten und melden uns zeitnah bei Ihnen.',
+        refLabel: 'Referenznummer',
+        reachTitle: 'Wann sind Sie gut erreichbar?',
+        reachSubtitle: 'Wählen Sie bis zu zwei Zeitfenster (oder Ganztags). Ein erneuter Klick ändert die Auswahl.',
+        saveBtn: 'Erreichbarkeit speichern',
+        savedBtn: 'Erreichbarkeit gespeichert ✓',
+        icsBtn: 'In Kalender speichern (.ics)',
+        savedBanner: 'Gespeichert: {windows}',
+        checklistTitle: 'Hilfreiche Unterlagen für das Gespräch',
+        checklist: [
+          'Aktuelle Strom- oder Heizkostenabrechnung bzw. Zählerdaten bereithalten.',
+          'Grobe Angaben zu Dachfläche, Heizsystem oder Technikraum notieren.',
+          'Zugänglichkeit von Zählerplatz, Verteiler oder Technikraum prüfen.',
+        ],
+        backHome: '← Zur Startseite',
+      },
+    },
+    en: {
+      badge: 'Step {step} of 3',
+      regionTag: 'DACH',
+      stepTitles: {
+        1: 'Location & Energy Profile Check',
+        2: 'Property & Project Qualification',
+        3: 'Contact Details for Assessment',
+      },
+      postalHint: 'Used to check service coverage and technical feasibility in your area.',
+      categoryLabel: 'Service Category',
+      categories: [
+        { value: 'pv-storage', label: 'Solar PV & Battery Storage' },
+        { value: 'heat-pump-hvac', label: 'Heat Pump, Cooling & Ventilation' },
+        { value: 'heating-renovation', label: 'Heating Upgrade & Building Services' },
+      ],
+      metricLabel: 'Current Monthly Energy / Heating Spend',
+      metrics: [
+        { value: 'Under €150 / month', label: 'Under €150 / month' },
+        { value: '€150 – €250 / month', label: '€150 – €250 / month' },
+        { value: '€250 – €450 / month', label: '€250 – €450 / month' },
+        { value: 'Over €450 / month', label: 'Over €450 / month' },
+      ],
+      step1Cta: 'Check Location & Continue →',
+      step1Subnote: 'No-obligation initial review · Prompt response',
+      ownershipLabel: 'Property Ownership / Role',
+      ownershipOptions: [
+        'Homeowner / Property Owner',
+        'Business Owner / Operations Lead',
+        'Agricultural / Commercial Operator',
+        'Managing Agent / Authorised Contact',
+      ],
+      contextLabel: 'Building Age & Grant Context',
+      contextOptions: [
+        'Existing property (grant / retrofit check relevant)',
+        'New build / planned construction',
+        'Commercial / agricultural facility',
+      ],
+      timelineLabel: 'Target Timeline',
+      timelineOptions: [
+        'Immediate / Within 30 days',
+        'Within 1–3 months',
+        'Next quarter / Planning',
+      ],
+      backBtn: '← Back',
+      step2Cta: 'Continue to Contact Details →',
+      fullNameLabel: 'Full Name',
+      emailLabel: 'Email Address',
+      phoneLabel: 'Phone Number',
+      phonePlaceholder: '+43 1 555 0190',
+      gdprText: 'I agree that my details may be processed to prepare a technical assessment and contact me regarding this enquiry. Consent can be withdrawn at any time.',
+      marketingText: 'Optional: Send updates on grants, efficiency systems, and relevant offers.',
+      submitBtn: 'Request Assessment & Quote',
+      submittingBtn: 'Submitting...',
+      submitSubnote: 'Clear written scope · No commitment prior to inspection',
+      thankYou: {
+        badge: 'Enquiry Logged',
+        title: 'Thank you{name} — Your Request Is Being Reviewed',
+        lead: 'We have received your assessment request for {postal} and will reach out shortly.',
+        refLabel: 'Reference ID',
+        reachTitle: 'When Are You Best Reachable?',
+        reachSubtitle: 'Select up to two time windows (or All day). Click a selected option again to change it.',
+        saveBtn: 'Save Availability',
+        savedBtn: 'Availability Saved ✓',
+        icsBtn: 'Save to Calendar (.ics)',
+        savedBanner: 'Saved: {windows}',
+        checklistTitle: 'Helpful Details for Your Call',
+        checklist: [
+          'Have a recent energy or heating bill / meter reference handy if available.',
+          'Note approximate roof, heating setup, or mechanical room details.',
+          'Check access to your meter cabinet, fuse board, or plant room.',
+        ],
+        backHome: '← Back to Overview',
+      },
+    },
+  },
+
+  aesthetic_medical: {
+    id: 'aesthetic_medical',
+    region: 'dach',
+    routingQueues: {
+      high: 'PRIORITY_CONSULTATION_DESK',
+      standard: 'PATIENT_CONCIERGE_DESK',
+    },
+    de: {
+      badge: 'Schritt {step} von 3',
+      regionTag: 'Privatpraxis',
+      stepTitles: {
+        1: 'Standort & Fachbereich wählen',
+        2: 'Anliegen & gewünschter Zeitraum',
+        3: 'Diskrete Kontaktdaten',
+      },
+      postalHint: 'Zur Zuordnung des passenden Praxisstandorts bzw. Beratungsformats.',
+      categoryLabel: 'Medizinischer / Ästhetischer Schwerpunkt',
+      categories: [
+        { value: 'aesthetic-surgery', label: 'Plastische & Ästhetische Chirurgie' },
+        { value: 'dental-implant-ortho', label: 'Kieferorthopädie, Implantate & Zahnästhetik' },
+        { value: 'hair-derm-vision', label: 'Haartransplantation, Dermatologie & Augenlasern' },
+      ],
+      metricLabel: 'Art der gewünschten Anfrage',
+      metrics: [
+        { value: 'Erstberatung & Aufklärung', label: 'Erstberatung & Aufklärung' },
+        { value: 'Konkreter Behandlungs-/Eingriffswunsch', label: 'Konkreter Behandlungs-/Eingriffswunsch' },
+        { value: 'Zweitmeinung / Nachsorge', label: 'Zweitmeinung / Nachsorge' },
+      ],
+      step1Cta: 'Auswahl fortsetzen →',
+      step1Subnote: 'Vertrauliche Bearbeitung · Unverbindliches Erstgespräch',
+      ownershipLabel: 'Anfragesteller',
+      ownershipOptions: [
+        'Selbstzahler / Privatpatient',
+        'Zusatzversicherung / Wahlarzt-Anfrage',
+        'Angehörige / Assistenz im Auftrag',
+      ],
+      contextLabel: 'Bisherige Erfahrungen / Vorwissen',
+      contextOptions: [
+        'Erste Anfrage zu diesem Thema',
+        'Bereits Voruntersuchungen / Befunde vorhanden',
+        'Wiederkehrender Patient / Bestandskontakt',
+      ],
+      timelineLabel: 'Gewünschter Zeitrahmen',
+      timelineOptions: [
+        'Zeitnah / möglichst bald',
+        'In den nächsten 1 – 3 Monaten',
+        'Flexible Terminplanung',
+      ],
+      backBtn: '← Zurück',
+      step2Cta: 'Weiter zu Kontaktdaten →',
+      fullNameLabel: 'Name',
+      emailLabel: 'E-Mail-Adresse',
+      phoneLabel: 'Telefonnummer für Rückruf',
+      phonePlaceholder: '+43 1 555 0140',
+      gdprText: 'Ich willige ein, dass meine Angaben vertraulich zur Termin- und Beratungsanfrage verarbeitet werden. Die Einwilligung kann jederzeit widerrufen werden.',
+      marketingText: 'Optional: Informationen zu Sprechzeiten und ausgewählten Behandlungsthemen erhalten.',
+      submitBtn: 'Unverbindliche Beratung anfragen',
+      submittingBtn: 'Wird gesendet...',
+      submitSubnote: 'Diskrete Behandlung Ihrer Anfrage · Keine automatische Weitergabe',
+      thankYou: {
+        badge: 'Anfrage vertraulich erfasst',
+        title: 'Vielen Dank{name} — Ihre Anfrage liegt vor',
+        lead: 'Unser Team hat Ihre Anfrage für den Bereich {postal} erhalten und meldet sich vertraulich bei Ihnen.',
+        refLabel: 'Vorgangsnummer',
+        reachTitle: 'Wann sind Sie gut erreichbar?',
+        reachSubtitle: 'Wählen Sie bis zu zwei Zeitfenster (oder Ganztags), in denen wir Sie diskret erreichen können.',
+        saveBtn: 'Erreichbarkeit speichern',
+        savedBtn: 'Erreichbarkeit gespeichert ✓',
+        icsBtn: 'In Kalender speichern (.ics)',
+        savedBanner: 'Gespeichert: {windows}',
+        checklistTitle: 'Optional zur Vorbereitung auf das Gespräch',
+        checklist: [
+          'Überlegen Sie kurz Ihre wichtigsten Fragen und persönlichen Ziele.',
+          'Falls vorhanden: relevante Vorbefunde oder bisherige Unterlagen bereithalten.',
+          'Prüfen, ob ein telefonisches Vorgespräch oder ein Termin in der Praxis bevorzugt wird.',
+        ],
+        backHome: '← Zur Startseite',
+      },
+    },
+    en: {
+      badge: 'Step {step} of 3',
+      regionTag: 'Private Practice',
+      stepTitles: {
+        1: 'Location & Specialty Selection',
+        2: 'Enquiry Scope & Timing',
+        3: 'Confidential Contact Details',
+      },
+      postalHint: 'Used to coordinate clinic location and consultation options.',
+      categoryLabel: 'Specialty Area',
+      categories: [
+        { value: 'aesthetic-surgery', label: 'Plastic & Aesthetic Surgery' },
+        { value: 'dental-implant-ortho', label: 'Orthodontics, Implants & Aesthetic Dentistry' },
+        { value: 'hair-derm-vision', label: 'Hair Restoration, Dermatology & Laser Vision' },
+      ],
+      metricLabel: 'Type of Enquiry',
+      metrics: [
+        { value: 'Initial Consultation', label: 'Initial Consultation' },
+        { value: 'Specific Procedure / Treatment Enquiry', label: 'Specific Procedure / Treatment Enquiry' },
+        { value: 'Second Opinion / Follow-Up', label: 'Second Opinion / Follow-Up' },
+      ],
+      step1Cta: 'Continue →',
+      step1Subnote: 'Confidential handling · No-obligation consultation',
+      ownershipLabel: 'Enquiry Basis',
+      ownershipOptions: [
+        'Self-Pay / Private Patient',
+        'Private Insurance / Elective Care',
+        'Enquiring on Behalf of Family / Patient',
+      ],
+      contextLabel: 'Background & Prior Notes',
+      contextOptions: [
+        'First enquiry on this topic',
+        'Prior notes / assessments available',
+        'Returning patient',
+      ],
+      timelineLabel: 'Preferred Timeframe',
+      timelineOptions: [
+        'As soon as possible',
+        'Within 1–3 months',
+        'Flexible scheduling',
+      ],
+      backBtn: '← Back',
+      step2Cta: 'Continue to Contact Details →',
+      fullNameLabel: 'Full Name',
+      emailLabel: 'Email Address',
+      phoneLabel: 'Phone Number',
+      phonePlaceholder: '+44 20 7946 0120',
+      gdprText: 'I agree that my details may be processed confidentially to coordinate a consultation and contact me regarding this enquiry.',
+      marketingText: 'Optional: Send updates on clinic availability and relevant care topics.',
+      submitBtn: 'Request Consultation',
+      submittingBtn: 'Submitting...',
+      submitSubnote: 'Handled discreetly · No obligation',
+      thankYou: {
+        badge: 'Enquiry Logged',
+        title: 'Thank you{name} — Your Request Has Been Received',
+        lead: 'Our team has received your enquiry for {postal} and will follow up discreetly.',
+        refLabel: 'Reference ID',
+        reachTitle: 'When Are You Best Reachable?',
+        reachSubtitle: 'Select up to two time windows (or All day). Click a selected option again to change it.',
+        saveBtn: 'Save Availability',
+        savedBtn: 'Availability Saved ✓',
+        icsBtn: 'Save to Calendar (.ics)',
+        savedBanner: 'Saved: {windows}',
+        checklistTitle: 'Optional Preparation for Your Call',
+        checklist: [
+          'Jot down any key questions or goals you would like to discuss.',
+          'Have any relevant prior notes or records nearby if applicable.',
+          'Decide whether a brief phone call or an in-person visit suits you best.',
+        ],
+        backHome: '← Back to Overview',
+      },
+    },
+  },
+
+  construction_reno: {
+    id: 'construction_reno',
+    region: 'dach',
+    routingQueues: {
+      high: 'HIGH_BUDGET_PROJECT_DESK',
+      standard: 'STANDARD_RENOVATION_DESK',
+    },
+    de: {
+      badge: 'Schritt {step} von 3',
+      regionTag: 'Bau & Sanierung',
+      stepTitles: {
+        1: 'Projektort & Gewerk auswählen',
+        2: 'Objekt & gewünschter Start',
+        3: 'Kontaktdaten für Besichtigung',
+      },
+      postalHint: 'Zur Prüfung der regionalen Einsatzfähigkeit für Ihr Bau- oder Sanierungsprojekt.',
+      categoryLabel: 'Gewerk / Projektart',
+      categories: [
+        { value: 'bath-interior-reno', label: 'Badsanierung & Innenausbau / Trockenbau' },
+        { value: 'general-contractor-roof', label: 'Generalunternehmer Sanierung, Dach & Spenglerei' },
+        { value: 'wintergarden-pool', label: 'Wintergarten / Terrasse & Pool / Schwimmbadtechnik' },
+      ],
+      metricLabel: 'Geschätzter Projektumfang / Budget',
+      metrics: [
+        { value: 'Unter 15.000 €', label: 'Unter 15.000 €' },
+        { value: '15.000 – 40.000 €', label: '15.000 – 40.000 €' },
+        { value: '40.000 – 100.000 €', label: '40.000 – 100.000 €' },
+        { value: 'Über 100.000 €', label: 'Über 100.000 €' },
+      ],
+      step1Cta: 'Projektort prüfen & weiter →',
+      step1Subnote: 'Strukturierte Ersteinschätzung · Persönliche Rückmeldung',
+      ownershipLabel: 'Auftraggeber / Rolle',
+      ownershipOptions: [
+        'Eigentümer / Bauherr',
+        'Gewerblicher Auftraggeber / Investor',
+        'Hausverwaltung / Architekturbüro',
+      ],
+      contextLabel: 'Objekttyp',
+      contextOptions: [
+        'Wohnimmobilie / Einfamilienhaus / Wohnung',
+        'Gewerbe- oder Mischobjekt',
+        'Außenbereich / Grundstück / Dachstuhl',
+      ],
+      timelineLabel: 'Geplanter Projektstart',
+      timelineOptions: [
+        'Kurzfristig / zeitnah',
+        'In 1 – 3 Monaten',
+        'In 3 – 6 Monaten / Planung',
+      ],
+      backBtn: '← Zurück',
+      step2Cta: 'Weiter zu Kontaktdaten →',
+      fullNameLabel: 'Vollständiger Name',
+      emailLabel: 'E-Mail-Adresse',
+      phoneLabel: 'Telefonnummer',
+      phonePlaceholder: '+43 1 555 0160',
+      gdprText: 'Ich bin damit einverstanden, dass meine Angaben zur Bearbeitung der Projektanfrage und Kontaktaufnahme verarbeitet werden.',
+      marketingText: 'Optional: Informationen zu Saisonzeiten und Projektplanung erhalten.',
+      submitBtn: 'Projektanfrage absenden',
+      submittingBtn: 'Wird gesendet...',
+      submitSubnote: 'Klare Abstimmung vor Ort · Unverbindliche Anfrage',
+      thankYou: {
+        badge: 'Projektanfrage erfasst',
+        title: 'Vielen Dank{name} — Ihre Projektanfrage ist eingegangen',
+        lead: 'Wir haben Ihre Anfrage für {postal} erhalten und melden uns zeitnah zur weiteren Abstimmung.',
+        refLabel: 'Projekt-Referenz',
+        reachTitle: 'Wann sind Sie gut erreichbar?',
+        reachSubtitle: 'Wählen Sie bis zu zwei Zeitfenster (oder Ganztags). Ein erneuter Klick ändert die Auswahl.',
+        saveBtn: 'Erreichbarkeit speichern',
+        savedBtn: 'Erreichbarkeit gespeichert ✓',
+        icsBtn: 'In Kalender speichern (.ics)',
+        savedBanner: 'Gespeichert: {windows}',
+        checklistTitle: 'Nützlich für die Vorbesprechung',
+        checklist: [
+          'Grobe Maße, Grundrisse oder Fotos der aktuellen Situation bereithalten.',
+          'Wünsche zu Ausstattung, Material oder Teilgewerken kurz stichpunktartig notieren.',
+          'Zugangsmöglichkeiten zum Objekt oder Grundstück für einen Vor-Ort-Termin prüfen.',
+        ],
+        backHome: '← Zur Startseite',
+      },
+    },
+    en: {
+      badge: 'Step {step} of 3',
+      regionTag: 'Construction & Reno',
+      stepTitles: {
+        1: 'Site Location & Trade Scope',
+        2: 'Property & Timeline Details',
+        3: 'Contact Details for Site Review',
+      },
+      postalHint: 'Used to verify regional crew availability for your project.',
+      categoryLabel: 'Project / Trade Category',
+      categories: [
+        { value: 'bath-interior-reno', label: 'Bathroom Refurbishment & Interior / Drywall' },
+        { value: 'general-contractor-roof', label: 'General Contractor, Roofing & Sheet Metal' },
+        { value: 'wintergarden-pool', label: 'Conservatory / Patio & Pool / Spa Systems' },
+      ],
+      metricLabel: 'Estimated Project Budget',
+      metrics: [
+        { value: 'Under €15,000', label: 'Under €15,000' },
+        { value: '€15,000 – €40,000', label: '€15,000 – €40,000' },
+        { value: '€40,000 – €100,000', label: '€40,000 – €100,000' },
+        { value: 'Over €100,000', label: 'Over €100,000' },
+      ],
+      step1Cta: 'Check Location & Continue →',
+      step1Subnote: 'Structured initial review · Direct callback',
+      ownershipLabel: 'Client Role',
+      ownershipOptions: [
+        'Property Owner / Client',
+        'Commercial / Development Client',
+        'Property Manager / Architect',
+      ],
+      contextLabel: 'Property Context',
+      contextOptions: [
+        'Residential home / apartment',
+        'Commercial / mixed-use building',
+        'Outdoor / roof / plot area',
+      ],
+      timelineLabel: 'Target Start Window',
+      timelineOptions: [
+        'Immediate / Soon',
+        'Within 1–3 months',
+        'Within 3–6 months / Planning',
+      ],
+      backBtn: '← Back',
+      step2Cta: 'Continue to Contact Details →',
+      fullNameLabel: 'Full Name',
+      emailLabel: 'Email Address',
+      phoneLabel: 'Phone Number',
+      phonePlaceholder: '+44 20 7946 0150',
+      gdprText: 'I agree that my details may be processed to review my project enquiry and contact me.',
+      marketingText: 'Optional: Send updates on seasonal booking windows and project planning.',
+      submitBtn: 'Submit Project Enquiry',
+      submittingBtn: 'Submitting...',
+      submitSubnote: 'Clear scope review · No obligation before site visit',
+      thankYou: {
+        badge: 'Enquiry Logged',
+        title: 'Thank you{name} — Your Project Enquiry Is Logged',
+        lead: 'We have received your request for {postal} and will follow up shortly.',
+        refLabel: 'Reference ID',
+        reachTitle: 'When Are You Best Reachable?',
+        reachSubtitle: 'Select up to two time windows (or All day). Click a selected option again to change it.',
+        saveBtn: 'Save Availability',
+        savedBtn: 'Availability Saved ✓',
+        icsBtn: 'Save to Calendar (.ics)',
+        savedBanner: 'Saved: {windows}',
+        checklistTitle: 'Helpful Prep for Your Call',
+        checklist: [
+          'Keep rough dimensions, floor plans, or current photos handy.',
+          'Note key preferences regarding finishes, materials, or scope.',
+          'Check site access details ahead of a walkthrough.',
+        ],
+        backHome: '← Back to Overview',
+      },
+    },
+  },
+
+  b2b_consulting: {
+    id: 'b2b_consulting',
+    region: 'dach',
+    routingQueues: {
+      high: 'PARTNER_EXECUTIVE_DESK',
+      standard: 'B2B_ADVISORY_DESK',
+    },
+    de: {
+      badge: 'Schritt {step} von 3',
+      regionTag: 'B2B & Beratung',
+      stepTitles: {
+        1: 'Standort & Mandatsbereich',
+        2: 'Unternehmensprofil & Startzeitraum',
+        3: 'Kontaktdaten für Erstgespräch',
+      },
+      postalHint: 'Zur Zuordnung des zuständigen Partner- oder Beratungsteams.',
+      categoryLabel: 'Leistungs- / Beratungsfeld',
+      categories: [
+        { value: 'tax-audit-legal', label: 'Steuerberatung, Wirtschaftsprüfung & Wirtschaftskanzlei' },
+        { value: 'recruiting-exec', label: 'Personalberatung, Headhunting & Executive Search' },
+        { value: 'it-management', label: 'IT-Systemhaus / IT-Dienstleistung & Unternehmensberatung' },
+      ],
+      metricLabel: 'Geplanter monatlicher Etat / Volumen',
+      metrics: [
+        { value: 'Unter 2.500 € / Monat', label: 'Unter 2.500 € / Monat' },
+        { value: '2.500 – 7.500 € / Monat', label: '2.500 – 7.500 € / Monat' },
+        { value: '7.500 – 20.000 € / Monat', label: '7.500 – 20.000 € / Monat' },
+        { value: 'Über 20.000 € / Monat oder Projekt', label: 'Über 20.000 € / Monat oder Projekt' },
+      ],
+      step1Cta: 'Auswahl fortsetzen →',
+      step1Subnote: 'Vertrauliche Prüfung · Strukturiertes Erstgespräch',
+      ownershipLabel: 'Ihre Rolle im Unternehmen',
+      ownershipOptions: [
+        'Geschäftsführung / Vorstand / Inhaber',
+        'Bereichsleitung / Finanzen / HR / IT',
+        'Stabsstelle / Einkauf / Bevollmächtigte Person',
+      ],
+      contextLabel: 'Unternehmensgröße',
+      contextOptions: [
+        '1 – 25 Mitarbeitende',
+        '26 – 150 Mitarbeitende',
+        'Über 150 Mitarbeitende',
+      ],
+      timelineLabel: 'Gewünschter Startzeitraum',
+      timelineOptions: [
+        'Sofort / innerhalb von 30 Tagen',
+        'In 1 – 3 Monaten',
+        'Nächstes Quartal / strategische Planung',
+      ],
+      backBtn: '← Zurück',
+      step2Cta: 'Weiter zu Kontaktdaten →',
+      fullNameLabel: 'Vollständiger Name',
+      emailLabel: 'Geschäftliche E-Mail-Adresse',
+      phoneLabel: 'Telefonnummer',
+      phonePlaceholder: '+43 1 555 0180',
+      gdprText: 'Ich bin damit einverstanden, dass meine Angaben zur Prüfung der Anfrage und Kontaktaufnahme verarbeitet werden.',
+      marketingText: 'Optional: Fachimpulse, Updates und relevante Informationen erhalten.',
+      submitBtn: 'Erstgespräch anfragen',
+      submittingBtn: 'Wird gesendet...',
+      submitSubnote: 'Vertrauliche Erstprüfung · Keine Verpflichtung',
+      thankYou: {
+        badge: 'Anfrage erfasst',
+        title: 'Vielen Dank{name} — Ihre Anfrage liegt vor',
+        lead: 'Wir haben Ihre Anfrage für {postal} erhalten und melden uns zeitnah für ein erstes Gespräch.',
+        refLabel: 'Referenznummer',
+        reachTitle: 'Wann sind Sie gut erreichbar?',
+        reachSubtitle: 'Wählen Sie bis zu zwei Zeitfenster (oder Ganztags). Ein erneuter Klick ändert die Auswahl.',
+        saveBtn: 'Erreichbarkeit speichern',
+        savedBtn: 'Erreichbarkeit gespeichert ✓',
+        icsBtn: 'In Kalender speichern (.ics)',
+        savedBanner: 'Gespeichert: {windows}',
+        checklistTitle: 'Optional zur Vorbereitung auf das Erstgespräch',
+        checklist: [
+          'Kurz die aktuelle Ausgangslage und das gewünschte Ziel skizzieren.',
+          'Relevante Rahmenbedingungen (z. B. Teamgröße, Systeme oder Termine) bereithalten.',
+          'Klären, welche weiteren Entscheider bei Bedarf einbezogen werden sollen.',
+        ],
+        backHome: '← Zur Startseite',
+      },
+    },
+    en: {
+      badge: 'Step {step} of 3',
+      regionTag: 'B2B & Advisory',
+      stepTitles: {
+        1: 'Location & Practice Area',
+        2: 'Organisation Context & Timing',
+        3: 'Contact Details for Discovery Call',
+      },
+      postalHint: 'Used to route your enquiry to the relevant advisory desk.',
+      categoryLabel: 'Advisory / Service Area',
+      categories: [
+        { value: 'tax-audit-legal', label: 'Tax Advisory, Audit & Commercial Law' },
+        { value: 'recruiting-exec', label: 'Recruitment, Headhunting & Executive Search' },
+        { value: 'it-management', label: 'Managed IT / IT Services & Management Consulting' },
+      ],
+      metricLabel: 'Expected Monthly Spend / Engagement Scale',
+      metrics: [
+        { value: 'Under €2,500 / month', label: 'Under €2,500 / month' },
+        { value: '€2,500 – €7,500 / month', label: '€2,500 – €7,500 / month' },
+        { value: '€7,500 – €20,000 / month', label: '€7,500 – €20,000 / month' },
+        { value: 'Over €20,000 / month or project', label: 'Over €20,000 / month or project' },
+      ],
+      step1Cta: 'Continue →',
+      step1Subnote: 'Confidential review · Focused discovery call',
+      ownershipLabel: 'Your Role',
+      ownershipOptions: [
+        'Managing Director / Founder / C-Level',
+        'Department Head (Finance / HR / IT / Ops)',
+        'Procurement / Authorised Representative',
+      ],
+      contextLabel: 'Organisation Size',
+      contextOptions: [
+        '1 – 25 employees',
+        '26 – 150 employees',
+        '150+ employees',
+      ],
+      timelineLabel: 'Target Start Window',
+      timelineOptions: [
+        'Immediate / Within 30 days',
+        'Within 1–3 months',
+        'Next quarter / Strategic planning',
+      ],
+      backBtn: '← Back',
+      step2Cta: 'Continue to Contact Details →',
+      fullNameLabel: 'Full Name',
+      emailLabel: 'Work Email Address',
+      phoneLabel: 'Phone Number',
+      phonePlaceholder: '+44 20 7946 0180',
+      gdprText: 'I agree that my details may be processed to evaluate this enquiry and contact me.',
+      marketingText: 'Optional: Send advisory notes, insights, and relevant updates.',
+      submitBtn: 'Request Discovery Call',
+      submittingBtn: 'Submitting...',
+      submitSubnote: 'Confidential initial review · No obligation',
+      thankYou: {
+        badge: 'Enquiry Logged',
+        title: 'Thank you{name} — Your Enquiry Is Logged',
+        lead: 'We have received your request for {postal} and will reach out to schedule an initial call.',
+        refLabel: 'Reference ID',
+        reachTitle: 'When Are You Best Reachable?',
+        reachSubtitle: 'Select up to two time windows (or All day). Click a selected option again to change it.',
+        saveBtn: 'Save Availability',
+        savedBtn: 'Availability Saved ✓',
+        icsBtn: 'Save to Calendar (.ics)',
+        savedBanner: 'Saved: {windows}',
+        checklistTitle: 'Optional Prep for Your Call',
+        checklist: [
+          'Outline your current situation and primary objective in a few bullet points.',
+          'Have relevant context (team size, systems, or key milestones) handy.',
+          'Note any other stakeholders who should join a follow-up discussion.',
+        ],
+        backHome: '← Back to Overview',
+      },
+    },
+  },
+}
+
+export function getPresetConfig(presetId = ACTIVE_PRESET_ID, lang = ACTIVE_LANG) {
+  const preset = PRESETS[presetId] || PRESETS.energy_hvac
+  const safeLang = lang === 'en' ? 'en' : 'de'
+  const regionRule = REGION_RULES[preset.region] || REGION_RULES.dach
+  const copy = preset[safeLang]
+
+  return {
+    presetId: preset.id,
+    lang: safeLang,
+    region: preset.region,
+    routingQueues: preset.routingQueues,
+    postalRegex: regionRule.regex,
+    postalLabel: regionRule.label[safeLang],
+    postalPlaceholder: regionRule.placeholder[safeLang],
+    postalInvalidMsg: regionRule.invalidMsg[safeLang],
+    copy,
+  }
+}
+</file>
 
 <file path="public/robots.txt">
 User-agent: *
@@ -880,7 +1578,12 @@ console.log('Inlined critical CSS and deferred module script in dist/index.html'
 // api/lead-capture.js — Vercel Serverless Function (Node.js Runtime)
 import crypto from 'node:crypto'
 
-const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
+const POSTAL_REGEX_BY_REGION = {
+  dach: /^[0-9]{4,5}$/,
+  ie: /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i,
+  uk: /^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$/i,
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const rateLimitMap = new Map()
@@ -915,7 +1618,7 @@ async function triggerAlertWebhook(context, errorMessage) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        service: 'emerald-grid-solar-ie-lead-capture',
+        service: 'multi-niche-lead-capture',
         severity: 'ERROR',
         context,
         error: errorMessage,
@@ -927,33 +1630,45 @@ async function triggerAlertWebhook(context, errorMessage) {
   }
 }
 
-function buildFallbackTriage({
-  offerId,
-  roofType,
-  monthlyBillRange,
-  routingQueue,
-  propertyOwnership,
-  projectTimeline,
-}) {
+function resolveRoutingQueue(presetId, offerId, monthlyBillRange) {
+  const highSpend = /über\s*450|over\s*[€£]?\s*450|40\.000|100\.000|7\.500|20\.000|eingriff|procedure/i.test(
+    monthlyBillRange
+  )
+
+  switch (presetId) {
+    case 'aesthetic_medical':
+      return highSpend ? 'PRIORITY_CONSULTATION_DESK' : 'PATIENT_CONCIERGE_DESK'
+    case 'construction_reno':
+      return offerId === 'wintergarden-pool' || highSpend
+        ? 'HIGH_BUDGET_PROJECT_DESK'
+        : 'STANDARD_RENOVATION_DESK'
+    case 'b2b_consulting':
+      return offerId === 'tax-audit-legal' || offerId === 'recruiting-exec' || highSpend
+        ? 'PARTNER_EXECUTIVE_DESK'
+        : 'B2B_ADVISORY_DESK'
+    case 'energy_hvac':
+    default:
+      return offerId === 'heat-pump-hvac' || offerId === 'heating-renovation' || highSpend
+        ? 'HIGH_VALUE_ENERGY_DESK'
+        : 'STANDARD_ENERGY_DESK'
+  }
+}
+
+function buildFallbackTriage(payload) {
   const isHigh =
-    offerId === 'commercial-agri' ||
-    offerId === 'residential-ev-hp' ||
-    /over\s*[€£]?\s*450|250\s*[–-]\s*[€£]?\s*450|3-phase|commercial/i.test(monthlyBillRange)
+    payload.routingQueue.includes('HIGH_') ||
+    payload.routingQueue.includes('PRIORITY_') ||
+    payload.routingQueue.includes('PARTNER_')
 
   return {
     score: isHigh ? 'HIGH' : 'STANDARD',
-    leadTier: isHigh ? 'ENTERPRISE_FAST_TRACK' : 'QUALIFIED_STANDARD',
-    estimatedDealValue:
-      offerId === 'commercial-agri'
-        ? '€28,000 – €95,000+'
-        : offerId === 'residential-ev-hp'
-          ? '€11,500 – €16,500'
-          : '€8,500 – €12,000',
-    priorityLabel: isHigh ? 'P1 — Fast-Track Callback' : 'P2 — Standard Queue',
-    summary: `${routingQueue} (${propertyOwnership || 'Owner'}) for ${offerId} (${roofType || 'roof unspecified'}), spend "${monthlyBillRange || 'unspecified'}", timeline "${projectTimeline || 'n/a'}".`,
+    leadTier: isHigh ? 'PRIORITY_FAST_TRACK' : 'QUALIFIED_STANDARD',
+    estimatedDealValue: isHigh ? 'Priority / High-Value Scope' : 'Standard Qualified Scope',
+    priorityLabel: isHigh ? 'P1 — Fast-Track Follow-Up' : 'P2 — Standard Queue',
+    summary: `[${payload.presetId}] ${payload.routingQueue} (${payload.propertyOwnership || 'Contact'}) for ${payload.offerId} (${payload.monthlyBillRange || 'n/a'}), timeline "${payload.projectTimeline || 'n/a'}".`,
     recommendedAction: isHigh
-      ? 'Prioritise same-day engineering callback and verify grid/load profile.'
-      : 'Confirm roof orientation, MPRN/usage details, and schedule technical survey.',
+      ? 'Prioritise timely callback and verify key requirements.'
+      : 'Review details and schedule initial consultation.',
   }
 }
 
@@ -963,15 +1678,16 @@ async function runAiLeadTriage(payload) {
   const geminiKey = process.env.GEMINI_API_KEY
 
   const prompt = [
-    'Classify this inbound solar/energy lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), leadTier (string), estimatedDealValue (string), priorityLabel (string), summary (max 28 words), recommendedAction (max 22 words).',
+    'Classify this inbound lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), leadTier (string), estimatedDealValue (string), priorityLabel (string), summary (max 28 words), recommendedAction (max 22 words).',
+    `Preset/Vertical: ${payload.presetId}`,
+    `Language: ${payload.lang}`,
     `Queue: ${payload.routingQueue}`,
-    `Offer: ${payload.offerId}`,
-    `Ownership: ${payload.propertyOwnership || 'n/a'}`,
-    `Building Age: ${payload.propertyAge || 'n/a'}`,
+    `Category: ${payload.offerId}`,
+    `Role/Ownership: ${payload.propertyOwnership || 'n/a'}`,
+    `Context/Size: ${payload.propertyAge || 'n/a'}`,
     `Timeline: ${payload.projectTimeline || 'n/a'}`,
-    `Roof: ${payload.roofType || 'n/a'}`,
-    `Monthly Spend: ${payload.monthlyBillRange || 'n/a'}`,
-    `Postcode/Eircode: ${payload.eircode}`,
+    `Metric/Budget: ${payload.monthlyBillRange || 'n/a'}`,
+    `Postal Code: ${payload.eircode}`,
   ].join('\n')
 
   try {
@@ -1110,7 +1826,7 @@ async function dispatchCrmAndChannelWebhooks(leadRecord, triage) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: `[${triage.score} · ${triage.leadTier}] ${leadRecord.reference_id} — ${leadRecord.full_name} (${leadRecord.eircode}) | Est: ${triage.estimatedDealValue} | ${triage.summary}`,
+          text: `[${triage.score} · ${triage.leadTier}] ${leadRecord.reference_id} — ${leadRecord.full_name} (${leadRecord.eircode}) | ${triage.summary}`,
         }),
       })
     } catch (chanErr) {
@@ -1155,11 +1871,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, referenceId: 'FILTERED' })
     }
 
-    const eircode = sanitizeText(body.eircode, 10).toUpperCase()
+    const presetId = sanitizeText(body.presetId, 40) || 'energy_hvac'
+    const lang = sanitizeText(body.lang, 10) === 'en' ? 'en' : 'de'
+    const region = sanitizeText(body.region, 20) || 'dach'
+    const postalRegex = POSTAL_REGEX_BY_REGION[region] || POSTAL_REGEX_BY_REGION.dach
+
+    const eircode = sanitizeText(body.eircode, 12).toUpperCase()
     const fullName = sanitizeText(body.fullName, 120)
     const email = sanitizeText(body.email, 160).toLowerCase()
     const phone = sanitizeText(body.phone, 40)
-    const offerId = sanitizeText(body.offerId, 60) || 'residential-standard'
+    const offerId = sanitizeText(body.offerId, 60) || 'standard'
     const roofType = sanitizeText(body.roofType, 80)
     const monthlyBillRange = sanitizeText(body.monthlyBillRange, 80)
     const propertyOwnership = sanitizeText(body.propertyOwnership, 80)
@@ -1169,25 +1890,32 @@ export default async function handler(req, res) {
     const gdprConsent = Boolean(body.gdprConsent)
     const marketingOptIn = Boolean(body.marketingOptIn)
 
-    if (!EIRCODE_REGEX.test(eircode)) {
-      return res.status(400).json({ ok: false, message: 'Invalid Irish Eircode format.' })
+    if (!postalRegex.test(eircode)) {
+      return res.status(400).json({
+        ok: false,
+        message: lang === 'de' ? 'Ungültige Postleitzahl.' : 'Invalid postal code format.',
+      })
     }
     if (fullName.length < 2 || !EMAIL_REGEX.test(email) || phone.length < 7 || !gdprConsent) {
       return res.status(400).json({
         ok: false,
-        message: 'Required contact fields or GDPR consent missing.',
+        message:
+          lang === 'de'
+            ? 'Pflichtfelder oder Einwilligung fehlen.'
+            : 'Required contact fields or consent missing.',
       })
     }
 
-    const referenceId = `EGS-${new Date().getFullYear()}-${crypto
+    const referenceId = `LD-${new Date().getFullYear()}-${crypto
       .randomBytes(3)
       .toString('hex')
       .toUpperCase()}`
 
-    const routingQueue =
-      offerId === 'commercial-agri' ? 'COMMERCIAL_3PHASE_DESK' : 'RESIDENTIAL_SEAI_DESK'
+    const routingQueue = resolveRoutingQueue(presetId, offerId, monthlyBillRange)
 
     const triage = await runAiLeadTriage({
+      presetId,
+      lang,
       offerId,
       roofType,
       monthlyBillRange,
@@ -1198,19 +1926,19 @@ export default async function handler(req, res) {
       eircode,
     })
 
-    const isHighValueLead =
-      triage.score === 'HIGH' ||
-      offerId === 'commercial-agri' ||
-      offerId === 'residential-ev-hp'
+    const isHighValueLead = triage.score === 'HIGH'
 
     const leadRecord = {
       reference_id: referenceId,
-      jurisdiction: 'IE',
+      jurisdiction: region.toUpperCase(),
       routing_queue: routingQueue,
       eircode,
       offer_id: offerId,
       roof_type: roofType,
       monthly_bill_range: monthlyBillRange,
+      property_ownership: propertyOwnership,
+      property_age: propertyAge,
+      project_timeline: projectTimeline,
       full_name: fullName,
       email,
       phone,
@@ -1260,23 +1988,23 @@ export default async function handler(req, res) {
             to: [notifyTo],
             subject: `[${triage.score} · ${routingQueue}] Lead ${referenceId} — ${eircode}`,
             text: [
+              `Preset: ${presetId} (${lang.toUpperCase()})`,
               `AI Triage Score: ${triage.score} (${triage.priorityLabel})`,
-              `Lead Tier: ${triage.leadTier} | Est. Deal Value: ${triage.estimatedDealValue}`,
+              `Lead Tier: ${triage.leadTier} | Scope: ${triage.estimatedDealValue}`,
               `Summary: ${triage.summary}`,
               `Recommended Action: ${triage.recommendedAction}`,
               '',
               `Reference: ${referenceId}`,
               `Queue: ${routingQueue}`,
-              `Eircode: ${eircode}`,
+              `Postal/Code: ${eircode}`,
               `Name: ${fullName}`,
               `Email: ${email}`,
               `Phone: ${phone}`,
-              `System: ${offerId}`,
-              `Ownership: ${propertyOwnership}`,
-              `Building Age: ${propertyAge}`,
+              `Category: ${offerId}`,
+              `Role/Ownership: ${propertyOwnership}`,
+              `Context/Size: ${propertyAge}`,
               `Timeline: ${projectTimeline}`,
-              `Roof: ${roofType}`,
-              `Bill: ${monthlyBillRange}`,
+              `Budget/Spend: ${monthlyBillRange}`,
               `Marketing Opt-In: ${marketingOptIn}`,
             ].join('\n'),
           }),
@@ -1323,7 +2051,7 @@ export default async function handler(req, res) {
     await triggerAlertWebhook('POST /api/lead-capture', err.message || 'Unknown error')
     return res.status(500).json({
       ok: false,
-      message: 'We could not process your request right now. Please try again or call our Irish office.',
+      message: 'We could not process your request right now. Please try again.',
     })
   }
 }
@@ -1922,18 +2650,27 @@ export default function App() {
 </file>
 
 <file path="src/components/LeadForm.jsx">
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '../lib/router'
-import { SITE_CONFIG } from '../data/siteConfig'
+import { ACTIVE_LANG, ACTIVE_PRESET_ID, getPresetConfig } from '../config/presets'
 import { trackEvent } from '../lib/consentManager'
 
-const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
-
 export default function LeadForm({
-  initialOfferId = 'residential-standard',
-  initialRoofType = 'Pitched Slate / Tile',
+  presetId = ACTIVE_PRESET_ID,
+  lang = ACTIVE_LANG,
+  initialOfferId,
+  initialRoofType = '',
 }) {
   const navigate = useNavigate()
+  const config = getPresetConfig(presetId, lang)
+  const { copy } = config
+
+  const defaultOffer = initialOfferId || copy.categories[0]?.value || 'standard'
+  const defaultMetric = copy.metrics[1]?.value || copy.metrics[0]?.value || ''
+  const defaultOwnership = copy.ownershipOptions[0] || ''
+  const defaultContext = copy.contextOptions[0] || ''
+  const defaultTimeline = copy.timelineOptions[1] || copy.timelineOptions[0] || ''
+
   const [step, setStep] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState('')
@@ -1947,12 +2684,12 @@ export default function LeadForm({
 
   const [formData, setFormData] = useState({
     eircode: '',
-    offerId: initialOfferId,
+    offerId: defaultOffer,
     roofType: initialRoofType,
-    monthlyBillRange: '€150 – €250 / month',
-    propertyOwnership: 'Homeowner / Property Owner',
-    propertyAge: 'Built before 2021 (SEAI Grant Eligible)',
-    projectTimeline: 'Within 1–3 months',
+    monthlyBillRange: defaultMetric,
+    propertyOwnership: defaultOwnership,
+    propertyAge: defaultContext,
+    projectTimeline: defaultTimeline,
     fullName: '',
     email: '',
     phone: '',
@@ -1960,6 +2697,18 @@ export default function LeadForm({
     marketingOptIn: false,
     websiteUrl: '',
   })
+
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      offerId: initialOfferId || copy.categories[0]?.value || prev.offerId,
+      roofType: initialRoofType || prev.roofType,
+      monthlyBillRange: copy.metrics[1]?.value || copy.metrics[0]?.value || prev.monthlyBillRange,
+      propertyOwnership: copy.ownershipOptions[0] || prev.propertyOwnership,
+      propertyAge: copy.contextOptions[0] || prev.propertyAge,
+      projectTimeline: copy.timelineOptions[1] || copy.timelineOptions[0] || prev.projectTimeline,
+    }))
+  }, [presetId, lang, initialOfferId, initialRoofType])
 
   const updateField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -1974,9 +2723,9 @@ export default function LeadForm({
 
   const validateStep1 = () => {
     const errors = {}
-    const cleanedEircode = formData.eircode.trim().toUpperCase()
-    if (!cleanedEircode || !EIRCODE_REGEX.test(cleanedEircode)) {
-      errors.eircode = 'Please enter a valid 7-character Irish Eircode (e.g., D02 X285 or T12 ABC1).'
+    const cleanedCode = formData.eircode.trim().toUpperCase()
+    if (!cleanedCode || !config.postalRegex.test(cleanedCode)) {
+      errors.eircode = config.postalInvalidMsg
     }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
@@ -1989,8 +2738,10 @@ export default function LeadForm({
   const handleNextFromStep1 = () => {
     if (!validateStep1()) return
     trackEvent('funnel_step_complete', {
-      step_name: 'eircode_check_passed',
+      step_name: 'location_check_passed',
       offer_id: formData.offerId,
+      preset_id: config.presetId,
+      lang: config.lang,
     })
     setStep(2)
   }
@@ -1998,10 +2749,12 @@ export default function LeadForm({
   const validateStep2 = () => {
     const errors = {}
     if (!formData.propertyOwnership.trim()) {
-      errors.propertyOwnership = 'Please select your property ownership status.'
+      errors.propertyOwnership =
+        config.lang === 'de' ? 'Bitte wählen Sie Ihre Rolle aus.' : 'Please select your role.'
     }
     if (!formData.projectTimeline.trim()) {
-      errors.projectTimeline = 'Please select your target timeline.'
+      errors.projectTimeline =
+        config.lang === 'de' ? 'Bitte wählen Sie einen Zeitraum aus.' : 'Please select a timeline.'
     }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
@@ -2024,16 +2777,26 @@ export default function LeadForm({
   const validateStep3 = () => {
     const errors = {}
     if (formData.fullName.trim().length < 2) {
-      errors.fullName = 'Please enter your full name.'
+      errors.fullName =
+        config.lang === 'de' ? 'Bitte geben Sie Ihren Namen ein.' : 'Please enter your full name.'
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      errors.email = 'Please enter a valid email address.'
+      errors.email =
+        config.lang === 'de'
+          ? 'Bitte geben Sie eine gültige E-Mail-Adresse ein.'
+          : 'Please enter a valid email address.'
     }
     if (formData.phone.trim().length < 7) {
-      errors.phone = 'Please enter an Irish contact phone number.'
+      errors.phone =
+        config.lang === 'de'
+          ? 'Bitte geben Sie eine gültige Telefonnummer ein.'
+          : 'Please enter a valid phone number.'
     }
     if (!formData.gdprConsent) {
-      errors.gdprConsent = 'Please confirm the Privacy Policy notice so we can process your quote request.'
+      errors.gdprConsent =
+        config.lang === 'de'
+          ? 'Bitte bestätigen Sie die Datenschutzhinweise, um fortzufahren.'
+          : 'Please confirm the privacy notice so we can process your request.'
     }
 
     if (Object.keys(errors).length > 0) {
@@ -2060,6 +2823,9 @@ export default function LeadForm({
         },
         body: JSON.stringify({
           ...formData,
+          presetId: config.presetId,
+          lang: config.lang,
+          region: config.region,
           eircode: formData.eircode.trim().toUpperCase(),
           sourcePage: window.location.pathname,
         }),
@@ -2068,13 +2834,19 @@ export default function LeadForm({
       const result = await response.json()
 
       if (!response.ok || !result.ok) {
-        throw new Error(result.message || 'Unable to submit your request. Please try again.')
+        throw new Error(
+          result.message ||
+            (config.lang === 'de'
+              ? 'Anfrage konnte nicht gesendet werden. Bitte erneut versuchen.'
+              : 'Unable to submit your request. Please try again.')
+        )
       }
 
       trackEvent('generate_lead', {
         offer_id: formData.offerId,
         lead_reference: result.referenceId,
         triage_score: result.triageScore,
+        preset_id: config.presetId,
       })
 
       navigate('/thank-you', {
@@ -2085,21 +2857,22 @@ export default function LeadForm({
           fullName: formData.fullName.trim(),
           email: formData.email.trim(),
           phone: formData.phone.trim(),
+          presetId: config.presetId,
+          lang: config.lang,
           triageScore: result.triageScore,
           recommendedAction: result.recommendedAction,
         },
       })
     } catch (err) {
-      setServerError(err.message || 'A network error occurred. Please check your connection and retry.')
+      setServerError(
+        err.message ||
+          (config.lang === 'de'
+            ? 'Netzwerkfehler. Bitte Verbindung prüfen und erneut versuchen.'
+            : 'A network error occurred. Please check your connection and retry.')
+      )
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const stepTitles = {
-    1: 'Eircode Roof & Grid Feasibility Check',
-    2: 'Structured Property & Grant Qualification',
-    3: 'Technical Survey Contact Details',
   }
 
   return (
@@ -2107,12 +2880,12 @@ export default function LeadForm({
       <div className="mb-6 flex items-center justify-between border-b-2 border-slate-200 pb-4">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-            Step {step} of 3
+            {copy.badge.replace('{step}', String(step))}
           </span>
-          <h2 className="text-xl font-extrabold text-[#1E293B]">{stepTitles[step]}</h2>
+          <h2 className="text-xl font-extrabold text-[#1E293B]">{copy.stepTitles[step]}</h2>
         </div>
         <span className="rounded-sm border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 tabular-nums">
-          ROI Only
+          {copy.regionTag}
         </span>
       </div>
 
@@ -2134,14 +2907,14 @@ export default function LeadForm({
           <div className="space-y-5">
             <div>
               <label htmlFor="eircode-input" className="block text-sm font-bold text-[#1E293B]">
-                Irish Eircode <span className="text-[#EA580C]">*</span>
+                {config.postalLabel} <span className="text-[#EA580C]">*</span>
               </label>
               <input
                 id="eircode-input"
                 type="text"
                 required
-                maxLength={8}
-                placeholder="e.g. D02 X285"
+                maxLength={10}
+                placeholder={config.postalPlaceholder}
                 value={formData.eircode}
                 onChange={(e) => updateField('eircode', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.eircode)}
@@ -2149,7 +2922,7 @@ export default function LeadForm({
                 className="mt-1.5 min-h-[56px] w-full rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] px-4 text-base font-bold uppercase tracking-wider text-[#1E293B] tabular-nums"
               />
               <p id="eircode-hint" className="mt-1 text-xs text-slate-600">
-                Used to verify regional installation coverage and ESB Networks grid area.
+                {copy.postalHint}
               </p>
               {fieldErrors.eircode && (
                 <p id="eircode-error" role="alert" className="mt-1.5 text-xs font-bold text-red-700">
@@ -2160,7 +2933,7 @@ export default function LeadForm({
 
             <div>
               <label htmlFor="offer-select" className="block text-sm font-bold text-[#1E293B]">
-                System Category
+                {copy.categoryLabel}
               </label>
               <select
                 id="offer-select"
@@ -2168,15 +2941,17 @@ export default function LeadForm({
                 onChange={(e) => updateField('offerId', e.target.value)}
                 className="mt-1.5 min-h-[56px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
               >
-                <option value="residential-standard">Residential Solar PV + Battery</option>
-                <option value="residential-ev-hp">Residential Solar PV + Battery + EV Charger</option>
-                <option value="commercial-agri">Commercial / Agricultural Rooftop PV</option>
+                {copy.categories.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
               <label htmlFor="bill-select" className="block text-sm font-bold text-[#1E293B]">
-                Current Average Electricity Spend
+                {copy.metricLabel}
               </label>
               <select
                 id="bill-select"
@@ -2184,12 +2959,11 @@ export default function LeadForm({
                 onChange={(e) => updateField('monthlyBillRange', e.target.value)}
                 className="mt-1.5 min-h-[56px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B] tabular-nums"
               >
-                <option value="Under €150 / month">Under €150 / month</option>
-                <option value="€150 – €250 / month">€150 – €250 / month</option>
-                <option value="€250 – €450 / month">€250 – €450 / month</option>
-                <option value="Over €450 / month (High Usage / Commercial)">
-                  Over €450 / month (High Usage / Commercial)
-                </option>
+                {copy.metrics.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -2199,10 +2973,10 @@ export default function LeadForm({
                 onClick={handleNextFromStep1}
                 className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
               >
-                Verify Eircode &amp; Continue →
+                {copy.step1Cta}
               </button>
               <p className="mt-2 text-center text-xs font-medium text-slate-600">
-                No-obligation technical assessment · Response {SITE_CONFIG.responseSla}
+                {copy.step1Subnote}
               </p>
             </div>
           </div>
@@ -2219,13 +2993,13 @@ export default function LeadForm({
                 onClick={() => setStep(1)}
                 className="cursor-pointer underline hover:text-[#EA580C]"
               >
-                Edit
+                {config.lang === 'de' ? 'Bearbeiten' : 'Edit'}
               </button>
             </div>
 
             <div>
               <label htmlFor="ownership-select" className="block text-sm font-bold text-[#1E293B]">
-                Ownership / Decision Role <span className="text-[#EA580C]">*</span>
+                {copy.ownershipLabel} <span className="text-[#EA580C]">*</span>
               </label>
               <select
                 id="ownership-select"
@@ -2233,20 +3007,17 @@ export default function LeadForm({
                 onChange={(e) => updateField('propertyOwnership', e.target.value)}
                 className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
               >
-                <option value="Homeowner / Property Owner">Homeowner / Property Owner</option>
-                <option value="Business Director / Commercial Owner">
-                  Business Director / Commercial Owner
-                </option>
-                <option value="Farm / Agricultural Operator">Farm / Agricultural Operator</option>
-                <option value="Managing Agent / Authorised Representative">
-                  Managing Agent / Authorised Representative
-                </option>
+                {copy.ownershipOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
               <label htmlFor="age-select" className="block text-sm font-bold text-[#1E293B]">
-                Building Age &amp; Grant Context
+                {copy.contextLabel}
               </label>
               <select
                 id="age-select"
@@ -2254,19 +3025,17 @@ export default function LeadForm({
                 onChange={(e) => updateField('propertyAge', e.target.value)}
                 className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
               >
-                <option value="Built before 2021 (SEAI Grant Eligible)">
-                  Built before 2021 (SEAI Residential Grant Eligible)
-                </option>
-                <option value="Built 2021 or later">Built 2021 or later</option>
-                <option value="Commercial / Agricultural Facility">
-                  Commercial / Agricultural Facility (NDMG / ACA)
-                </option>
+                {copy.contextOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
               </select>
             </div>
 
             <div>
               <label htmlFor="timeline-select" className="block text-sm font-bold text-[#1E293B]">
-                Target Installation Window <span className="text-[#EA580C]">*</span>
+                {copy.timelineLabel} <span className="text-[#EA580C]">*</span>
               </label>
               <select
                 id="timeline-select"
@@ -2274,9 +3043,11 @@ export default function LeadForm({
                 onChange={(e) => updateField('projectTimeline', e.target.value)}
                 className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
               >
-                <option value="Immediate / Within 30 days">Immediate / Within 30 days</option>
-                <option value="Within 1–3 months">Within 1–3 months</option>
-                <option value="Planning for next quarter">Planning for next quarter</option>
+                {copy.timelineOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -2286,14 +3057,14 @@ export default function LeadForm({
                 onClick={() => setStep(1)}
                 className="min-h-[56px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-3 text-sm font-bold text-[#1E293B] hover:bg-slate-100"
               >
-                ← Back
+                {copy.backBtn}
               </button>
               <button
                 type="button"
                 onClick={handleNextFromStep2}
                 className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
               >
-                Continue to Contact Details →
+                {copy.step2Cta}
               </button>
             </div>
           </div>
@@ -2310,13 +3081,13 @@ export default function LeadForm({
                 onClick={() => setStep(2)}
                 className="cursor-pointer underline hover:text-[#EA580C]"
               >
-                Edit
+                {config.lang === 'de' ? 'Bearbeiten' : 'Edit'}
               </button>
             </div>
 
             <div>
               <label htmlFor="full-name" className="block text-sm font-bold text-[#1E293B]">
-                Full Name <span className="text-[#EA580C]">*</span>
+                {copy.fullNameLabel} <span className="text-[#EA580C]">*</span>
               </label>
               <input
                 id="full-name"
@@ -2338,7 +3109,7 @@ export default function LeadForm({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="email-input" className="block text-sm font-bold text-[#1E293B]">
-                  Email Address <span className="text-[#EA580C]">*</span>
+                  {copy.emailLabel} <span className="text-[#EA580C]">*</span>
                 </label>
                 <input
                   id="email-input"
@@ -2359,14 +3130,14 @@ export default function LeadForm({
 
               <div>
                 <label htmlFor="phone-input" className="block text-sm font-bold text-[#1E293B]">
-                  Phone Number <span className="text-[#EA580C]">*</span>
+                  {copy.phoneLabel} <span className="text-[#EA580C]">*</span>
                 </label>
                 <input
                   id="phone-input"
                   type="tel"
                   required
                   autoComplete="tel"
-                  placeholder="087 123 4567"
+                  placeholder={copy.phonePlaceholder}
                   value={formData.phone}
                   onChange={(e) => updateField('phone', e.target.value)}
                   aria-invalid={Boolean(fieldErrors.phone)}
@@ -2390,11 +3161,11 @@ export default function LeadForm({
                   className="mt-1 h-5 w-5 shrink-0 accent-[#059669]"
                 />
                 <span className="text-xs leading-relaxed text-slate-700">
-                  I agree that {SITE_CONFIG.legalName} may process my Eircode and contact details to prepare a solar feasibility assessment and contact me regarding this enquiry in accordance with the{' '}
+                  {copy.gdprText}{' '}
                   <Link to="/privacy-policy" className="font-bold text-[#1E293B] underline">
-                    Privacy Policy
+                    {config.lang === 'de' ? 'Datenschutz' : 'Privacy Policy'}
                   </Link>
-                  . I can withdraw consent at any time. <span className="text-[#EA580C]">*</span>
+                  . <span className="text-[#EA580C]">*</span>
                 </span>
               </label>
               {fieldErrors.gdprConsent && (
@@ -2410,9 +3181,7 @@ export default function LeadForm({
                   onChange={(e) => updateField('marketingOptIn', e.target.checked)}
                   className="mt-1 h-5 w-5 shrink-0 accent-[#059669]"
                 />
-                <span className="text-xs leading-relaxed text-slate-600">
-                  Optional: Send me updates on SEAI Solar Grant changes and Irish export tariff rates (Double Opt-In; unsubscribe anytime).
-                </span>
+                <span className="text-xs leading-relaxed text-slate-600">{copy.marketingText}</span>
               </label>
             </div>
 
@@ -2431,18 +3200,18 @@ export default function LeadForm({
                 onClick={() => setStep(2)}
                 className="min-h-[56px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-3 text-sm font-bold text-[#1E293B] hover:bg-slate-100"
               >
-                ← Back
+                {copy.backBtn}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
                 className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {submitting ? 'Submitting Request...' : 'Request Technical Survey & Quote'}
+                {submitting ? copy.submittingBtn : copy.submitBtn}
               </button>
             </div>
             <p className="mt-2 text-center text-xs font-medium text-slate-600">
-              Fixed-price written proposal · Zero deposit required before on-site roof inspection
+              {copy.submitSubnote}
             </p>
           </div>
         )}
@@ -3557,26 +4326,41 @@ export default function Header() {
 <file path="src/pages/ThankYouPage.jsx">
 import { useState } from 'react'
 import { Link, useLocation } from '../lib/router'
-import { SITE_CONFIG } from '../data/siteConfig'
+import { ACTIVE_LANG, ACTIVE_PRESET_ID, getPresetConfig } from '../config/presets'
 
-const AVAILABILITY_WINDOWS = [
-  { id: 'morning', label: 'Morning (08:30 – 12:00)' },
-  { id: 'afternoon', label: 'Afternoon (12:00 – 17:00)' },
-  { id: 'evening', label: 'Evening (17:00 – 19:30)' },
-  { id: 'all-day', label: 'All day (Flexible)' },
-]
+const AVAILABILITY_WINDOWS = {
+  de: [
+    { id: 'morning', label: 'Vormittags (08:30 – 12:00)' },
+    { id: 'afternoon', label: 'Nachmittags (12:00 – 17:00)' },
+    { id: 'evening', label: 'Abends (17:00 – 19:30)' },
+    { id: 'all-day', label: 'Ganztags (Flexibel)' },
+  ],
+  en: [
+    { id: 'morning', label: 'Morning (08:30 – 12:00)' },
+    { id: 'afternoon', label: 'Afternoon (12:00 – 17:00)' },
+    { id: 'evening', label: 'Evening (17:00 – 19:30)' },
+    { id: 'all-day', label: 'All day (Flexible)' },
+  ],
+}
 
 const MAX_SELECTED_WINDOWS = 2
 
 export default function ThankYouPage() {
   const { state } = useLocation()
-  const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
-  const eircode = state?.eircode || '[Eircode Submitted]'
+  const config = getPresetConfig(
+    state?.presetId || ACTIVE_PRESET_ID,
+    state?.lang || ACTIVE_LANG
+  )
+  const { thankYou } = config
+  const windowsList = AVAILABILITY_WINDOWS[config.lang] || AVAILABILITY_WINDOWS.de
+
+  const referenceId = state?.referenceId || 'REF-PENDING'
+  const postalCode = state?.eircode || (config.lang === 'de' ? '[PLZ angegeben]' : '[Location Submitted]')
 
   const [selectedWindowIds, setSelectedWindowIds] = useState(['afternoon'])
   const [saved, setSaved] = useState(false)
 
-  const selectedWindows = AVAILABILITY_WINDOWS.filter((w) => selectedWindowIds.includes(w.id))
+  const selectedWindows = windowsList.filter((w) => selectedWindowIds.includes(w.id))
 
   const toggleWindow = (windowId) => {
     setSaved(false)
@@ -3606,11 +4390,11 @@ export default function ThankYouPage() {
     const icsContent = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Emerald Grid Solar//Callback Availability//EN',
+      'PRODID:-//Lead Funnel//Callback Availability//EN',
       'BEGIN:VEVENT',
-      `UID:${referenceId}@emeraldgridsolar-demo.ie`,
-      `SUMMARY:Solar Callback (${eircode})`,
-      `DESCRIPTION:Reference: ${referenceId} | Preferred Availability: ${allLabels}`,
+      `UID:${referenceId}@callback-funnel`,
+      `SUMMARY:Callback Window (${postalCode})`,
+      `DESCRIPTION:Reference: ${referenceId} | Availability: ${allLabels}`,
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n')
@@ -3619,50 +4403,55 @@ export default function ThankYouPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `solar-callback-${referenceId}.ics`
+    link.download = `callback-${referenceId}.ics`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
   }
 
+  const formattedTitle = thankYou.title.replace(
+    '{name}',
+    state?.fullName ? `, ${state.fullName}` : ''
+  )
+  const formattedLead = thankYou.lead.replace('{postal}', postalCode)
+  const formattedSaved = thankYou.savedBanner.replace(
+    '{windows}',
+    selectedWindows.map((w) => w.label).join(' · ')
+  )
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
       <section className="rounded-sm border-2 border-[#1E293B] bg-white p-8 shadow-sm">
         <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-          Enquiry Logged &amp; Routed
+          {thankYou.badge}
         </span>
 
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#1E293B]">
-          Thank You{state?.fullName ? `, ${state.fullName}` : ''} — Your Eircode Feasibility Check Is Underway
+          {formattedTitle}
         </h1>
 
-        <p className="mt-3 text-base leading-relaxed text-slate-700">
-          Our engineering team has received your solar assessment request for{' '}
-          <strong className="tabular-nums">{eircode}</strong> and will reach out{' '}
-          {SITE_CONFIG.responseSla}.
-        </p>
+        <p className="mt-3 text-base leading-relaxed text-slate-700">{formattedLead}</p>
 
         <div className="mt-6 rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4 font-mono text-sm tabular-nums">
-          <span className="block text-xs font-bold uppercase text-slate-500">Reference ID</span>
+          <span className="block text-xs font-bold uppercase text-slate-500">
+            {thankYou.refLabel}
+          </span>
           <span className="mt-1 block font-extrabold text-[#1E293B]">{referenceId}</span>
         </div>
 
         <div className="mt-8 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-[#1E293B]">
-              When Are You Best Reachable?
-            </h2>
+            <h2 className="text-lg font-extrabold text-[#1E293B]">{thankYou.reachTitle}</h2>
             <span className="text-xs font-bold text-slate-600 tabular-nums">
-              {selectedWindows.length}/{MAX_SELECTED_WINDOWS} selected
+              {selectedWindows.length}/{MAX_SELECTED_WINDOWS}{' '}
+              {config.lang === 'de' ? 'gewählt' : 'selected'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-600">
-            Select up to two time windows (or All day). Click a selected option again to change it.
-          </p>
+          <p className="mt-1 text-xs text-slate-600">{thankYou.reachSubtitle}</p>
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {AVAILABILITY_WINDOWS.map((win) => {
+            {windowsList.map((win) => {
               const isSelected = selectedWindowIds.includes(win.id)
               return (
                 <button
@@ -3688,38 +4477,30 @@ export default function ThankYouPage() {
               onClick={() => setSaved(true)}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#9A3412]"
             >
-              {saved ? 'Availability Saved ✓' : 'Save Availability'}
+              {saved ? thankYou.savedBtn : thankYou.saveBtn}
             </button>
             <button
               type="button"
               onClick={downloadCalendarInvite}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1E293B] transition hover:bg-slate-100"
             >
-              Save to Calendar (.ics)
+              {thankYou.icsBtn}
             </button>
           </div>
 
           {saved && (
             <p className="mt-3 rounded-sm border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950">
-              Saved: {selectedWindows.map((w) => w.label).join(' · ')}
+              {formattedSaved}
             </p>
           )}
         </div>
 
         <div className="mt-8 border-t-2 border-slate-200 pt-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            Optional Preparation Checklist for Your Survey Call
-          </h2>
+          <h2 className="text-lg font-extrabold text-[#1E293B]">{thankYou.checklistTitle}</h2>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
-            <li>
-              • Locate your 11-digit <strong>MPRN</strong> on the top right of a recent electricity bill (required for SEAI &amp; ESB NC6 checks).
-            </li>
-            <li>
-              • Note the approximate year your home or commercial unit was built (relevant for SEAI pre-2021 rules).
-            </li>
-            <li>
-              • Check if your main consumer unit (fuse board) is easily accessible for a quick photo during the site audit.
-            </li>
+            {thankYou.checklist.map((item) => (
+              <li key={item}>• {item}</li>
+            ))}
           </ul>
         </div>
 
@@ -3728,7 +4509,7 @@ export default function ThankYouPage() {
             to="/"
             className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-6 py-3 text-sm font-extrabold text-white hover:bg-slate-800"
           >
-            ← Return to Overview
+            {thankYou.backHome}
           </Link>
         </div>
       </section>

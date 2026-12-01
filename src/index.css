@@ -1,13 +1,23 @@
 @import "tailwindcss";
 
-@theme {
-  --color-brand-primary: #1E293B;
-  --color-brand-secondary: #047857;
-  --color-brand-accent: #C2410C;
-  --color-brand-accent-hover: #9A3412;
-  --color-brand-bg: #F8FAFC;
+:root {
+  --theme-primary: #1E293B;
+  --theme-secondary: #047857;
+  --theme-accent: #C2410C;
+  --theme-accent-hover: #9A3412;
+  --theme-bg: #F8FAFC;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@theme {
+  --color-brand-primary: var(--theme-primary);
+  --color-brand-secondary: var(--theme-secondary);
+  --color-brand-accent: var(--theme-accent);
+  --color-brand-accent-hover: var(--theme-accent-hover);
+  --color-brand-bg: var(--theme-bg);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
 @layer base {
@@ -16,9 +26,8 @@
     font-family: var(--font-sans);
   }
 
-  /* WCAG 2.2 AA (SC 2.4.11 Focus Not Obscured & SC 2.4.7 Focus Visible) */
   :focus-visible {
-    outline: 3px solid #C2410C;
+    outline: 3px solid var(--theme-accent);
     outline-offset: 2px;
     scroll-margin-top: 7rem;
   }

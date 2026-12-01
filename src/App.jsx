@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import CookieConsent from './components/CookieConsent'
 import Footer from './components/Footer'
 import Header from './components/Header'
+import { ACTIVE_PRESET_ID, applyPresetTheme } from './config/presets'
 import { initConsentModeDefault } from './lib/consentManager'
 import { RouterProvider, useLocation } from './lib/router'
 import HomePage from './pages/HomePage'
@@ -47,12 +48,13 @@ export default function App() {
   const [cookieModalOpen, setCookieModalOpen] = useState(false)
 
   useEffect(() => {
+    applyPresetTheme(ACTIVE_PRESET_ID)
     initConsentModeDefault()
   }, [])
 
   return (
     <RouterProvider>
-      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#1E293B]">
+      <div className="flex min-h-screen flex-col bg-[var(--theme-bg)] text-[var(--theme-primary)]">
         <Header />
         <main id="main-content" className="flex-1">
           <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-16 text-sm font-bold">Loading...</div>}>

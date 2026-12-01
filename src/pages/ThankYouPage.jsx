@@ -1,25 +1,40 @@
 import { useState } from 'react'
 import { Link, useLocation } from '../lib/router'
-import { SITE_CONFIG } from '../data/siteConfig'
+import { ACTIVE_LANG, ACTIVE_PRESET_ID, getPresetConfig } from '../config/presets'
 
-const AVAILABILITY_WINDOWS = [
-  { id: 'morning', label: 'Morning (08:30 – 12:00)' },
-  { id: 'afternoon', label: 'Afternoon (12:00 – 17:00)' },
-  { id: 'evening', label: 'Evening (17:00 – 19:30)' },
-  { id: 'all-day', label: 'All day (Flexible)' },
-]
+const AVAILABILITY_WINDOWS = {
+  de: [
+    { id: 'morning', label: 'Vormittags (08:30 – 12:00)' },
+    { id: 'afternoon', label: 'Nachmittags (12:00 – 17:00)' },
+    { id: 'evening', label: 'Abends (17:00 – 19:30)' },
+    { id: 'all-day', label: 'Ganztags (Flexibel)' },
+  ],
+  en: [
+    { id: 'morning', label: 'Morning (08:30 – 12:00)' },
+    { id: 'afternoon', label: 'Afternoon (12:00 – 17:00)' },
+    { id: 'evening', label: 'Evening (17:00 – 19:30)' },
+    { id: 'all-day', label: 'All day (Flexible)' },
+  ],
+}
 
 const MAX_SELECTED_WINDOWS = 2
 
 export default function ThankYouPage() {
   const { state } = useLocation()
-  const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
-  const eircode = state?.eircode || '[Eircode Submitted]'
+  const config = getPresetConfig(
+    state?.presetId || ACTIVE_PRESET_ID,
+    state?.lang || ACTIVE_LANG
+  )
+  const { thankYou } = config
+  const windowsList = AVAILABILITY_WINDOWS[config.lang] || AVAILABILITY_WINDOWS.de
+
+  const referenceId = state?.referenceId || 'REF-PENDING'
+  const postalCode = state?.eircode || (config.lang === 'de' ? '[PLZ angegeben]' : '[Location Submitted]')
 
   const [selectedWindowIds, setSelectedWindowIds] = useState(['afternoon'])
   const [saved, setSaved] = useState(false)
 
-  const selectedWindows = AVAILABILITY_WINDOWS.filter((w) => selectedWindowIds.includes(w.id))
+  const selectedWindows = windowsList.filter((w) => selectedWindowIds.includes(w.id))
 
   const toggleWindow = (windowId) => {
     setSaved(false)
@@ -49,11 +64,11 @@ export default function ThankYouPage() {
     const icsContent = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Emerald Grid Solar//Callback Availability//EN',
+      'PRODID:-//Lead Funnel//Callback Availability//EN',
       'BEGIN:VEVENT',
-      `UID:${referenceId}@emeraldgridsolar-demo.ie`,
-      `SUMMARY:Solar Callback (${eircode})`,
-      `DESCRIPTION:Reference: ${referenceId} | Preferred Availability: ${allLabels}`,
+      `UID:${referenceId}@callback-funnel`,
+      `SUMMARY:Callback Window (${postalCode})`,
+      `DESCRIPTION:Reference: ${referenceId} | Availability: ${allLabels}`,
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n')
@@ -62,50 +77,55 @@ export default function ThankYouPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `solar-callback-${referenceId}.ics`
+    link.download = `callback-${referenceId}.ics`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
   }
 
+  const formattedTitle = thankYou.title.replace(
+    '{name}',
+    state?.fullName ? `, ${state.fullName}` : ''
+  )
+  const formattedLead = thankYou.lead.replace('{postal}', postalCode)
+  const formattedSaved = thankYou.savedBanner.replace(
+    '{windows}',
+    selectedWindows.map((w) => w.label).join(' · ')
+  )
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
       <section className="rounded-sm border-2 border-[#1E293B] bg-white p-8 shadow-sm">
         <span className="inline-block rounded-sm bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-          Enquiry Logged &amp; Routed
+          {thankYou.badge}
         </span>
 
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#1E293B]">
-          Thank You{state?.fullName ? `, ${state.fullName}` : ''} — Your Eircode Feasibility Check Is Underway
+          {formattedTitle}
         </h1>
 
-        <p className="mt-3 text-base leading-relaxed text-slate-700">
-          Our engineering team has received your solar assessment request for{' '}
-          <strong className="tabular-nums">{eircode}</strong> and will reach out{' '}
-          {SITE_CONFIG.responseSla}.
-        </p>
+        <p className="mt-3 text-base leading-relaxed text-slate-700">{formattedLead}</p>
 
         <div className="mt-6 rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4 font-mono text-sm tabular-nums">
-          <span className="block text-xs font-bold uppercase text-slate-500">Reference ID</span>
+          <span className="block text-xs font-bold uppercase text-slate-500">
+            {thankYou.refLabel}
+          </span>
           <span className="mt-1 block font-extrabold text-[#1E293B]">{referenceId}</span>
         </div>
 
         <div className="mt-8 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-[#1E293B]">
-              When Are You Best Reachable?
-            </h2>
+            <h2 className="text-lg font-extrabold text-[#1E293B]">{thankYou.reachTitle}</h2>
             <span className="text-xs font-bold text-slate-600 tabular-nums">
-              {selectedWindows.length}/{MAX_SELECTED_WINDOWS} selected
+              {selectedWindows.length}/{MAX_SELECTED_WINDOWS}{' '}
+              {config.lang === 'de' ? 'gewählt' : 'selected'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-600">
-            Select up to two time windows (or All day). Click a selected option again to change it.
-          </p>
+          <p className="mt-1 text-xs text-slate-600">{thankYou.reachSubtitle}</p>
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {AVAILABILITY_WINDOWS.map((win) => {
+            {windowsList.map((win) => {
               const isSelected = selectedWindowIds.includes(win.id)
               return (
                 <button
@@ -131,38 +151,30 @@ export default function ThankYouPage() {
               onClick={() => setSaved(true)}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#9A3412]"
             >
-              {saved ? 'Availability Saved ✓' : 'Save Availability'}
+              {saved ? thankYou.savedBtn : thankYou.saveBtn}
             </button>
             <button
               type="button"
               onClick={downloadCalendarInvite}
               className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1E293B] transition hover:bg-slate-100"
             >
-              Save to Calendar (.ics)
+              {thankYou.icsBtn}
             </button>
           </div>
 
           {saved && (
             <p className="mt-3 rounded-sm border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950">
-              Saved: {selectedWindows.map((w) => w.label).join(' · ')}
+              {formattedSaved}
             </p>
           )}
         </div>
 
         <div className="mt-8 border-t-2 border-slate-200 pt-6">
-          <h2 className="text-lg font-extrabold text-[#1E293B]">
-            Optional Preparation Checklist for Your Survey Call
-          </h2>
+          <h2 className="text-lg font-extrabold text-[#1E293B]">{thankYou.checklistTitle}</h2>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
-            <li>
-              • Locate your 11-digit <strong>MPRN</strong> on the top right of a recent electricity bill (required for SEAI &amp; ESB NC6 checks).
-            </li>
-            <li>
-              • Note the approximate year your home or commercial unit was built (relevant for SEAI pre-2021 rules).
-            </li>
-            <li>
-              • Check if your main consumer unit (fuse board) is easily accessible for a quick photo during the site audit.
-            </li>
+            {thankYou.checklist.map((item) => (
+              <li key={item}>• {item}</li>
+            ))}
           </ul>
         </div>
 
@@ -171,7 +183,7 @@ export default function ThankYouPage() {
             to="/"
             className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-[#1E293B] bg-[#1E293B] px-6 py-3 text-sm font-extrabold text-white hover:bg-slate-800"
           >
-            ← Return to Overview
+            {thankYou.backHome}
           </Link>
         </div>
       </section>
