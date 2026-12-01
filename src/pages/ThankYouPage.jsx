@@ -3,10 +3,10 @@ import { Link, useLocation } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 
 const AVAILABILITY_WINDOWS = [
-  { id: 'all-day', label: 'All day (Flexible)' },
   { id: 'morning', label: 'Morning (08:30 – 12:00)' },
   { id: 'afternoon', label: 'Afternoon (12:00 – 17:00)' },
   { id: 'evening', label: 'Evening (17:00 – 19:30)' },
+  { id: 'all-day', label: 'All day (Flexible)' },
 ]
 
 const MAX_SELECTED_WINDOWS = 2
@@ -16,26 +16,31 @@ export default function ThankYouPage() {
   const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
   const eircode = state?.eircode || '[Eircode Submitted]'
 
-  const [selectedWindowIds, setSelectedWindowIds] = useState([AVAILABILITY_WINDOWS[0].id])
+  const [selectedWindowIds, setSelectedWindowIds] = useState(['afternoon'])
   const [saved, setSaved] = useState(false)
 
   const selectedWindows = AVAILABILITY_WINDOWS.filter((w) => selectedWindowIds.includes(w.id))
-  const primaryWindow = selectedWindows[0] || AVAILABILITY_WINDOWS[0]
 
   const toggleWindow = (windowId) => {
     setSaved(false)
 
     setSelectedWindowIds((prev) => {
-      if (prev.includes(windowId)) {
-        if (prev.length === 1) return prev
-        return prev.filter((id) => id !== windowId)
+      if (windowId === 'all-day') {
+        return prev.includes('all-day') ? ['morning'] : ['all-day']
       }
 
-      if (prev.length >= MAX_SELECTED_WINDOWS) {
-        return [...prev.slice(1), windowId]
+      const withoutAllDay = prev.filter((id) => id !== 'all-day')
+
+      if (withoutAllDay.includes(windowId)) {
+        if (withoutAllDay.length === 1) return withoutAllDay
+        return withoutAllDay.filter((id) => id !== windowId)
       }
 
-      return [...prev, windowId]
+      if (withoutAllDay.length >= MAX_SELECTED_WINDOWS) {
+        return [...withoutAllDay.slice(1), windowId]
+      }
+
+      return [...withoutAllDay, windowId]
     })
   }
 
@@ -92,17 +97,16 @@ export default function ThankYouPage() {
               When Are You Best Reachable?
             </h2>
             <span className="text-xs font-bold text-slate-600 tabular-nums">
-              Up to {MAX_SELECTED_WINDOWS} options ({selectedWindows.length}/{MAX_SELECTED_WINDOWS} active)
+              {selectedWindows.length}/{MAX_SELECTED_WINDOWS} selected
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-600">
-            Pick up to two times that suit you best. Your first selection is treated as your main preference.
+            Select up to two time windows (or All day). Click a selected option again to change it.
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {AVAILABILITY_WINDOWS.map((win) => {
               const isSelected = selectedWindowIds.includes(win.id)
-              const isPrimary = primaryWindow.id === win.id && isSelected
               return (
                 <button
                   key={win.id}
@@ -115,12 +119,7 @@ export default function ThankYouPage() {
                       : 'border-slate-300 bg-white text-[#1E293B] hover:border-[#1E293B]'
                   }`}
                 >
-                  <span>{win.label}</span>
-                  {isPrimary && (
-                    <span className="ml-2 rounded-sm bg-emerald-200 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-[#047857]">
-                      Main
-                    </span>
-                  )}
+                  {win.label}
                 </button>
               )
             })}
