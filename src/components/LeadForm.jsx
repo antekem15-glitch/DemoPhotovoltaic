@@ -5,14 +5,16 @@ import { trackEvent } from '../lib/consentManager'
 
 const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
 
-export default function LeadForm({ initialOfferId = 'residential-standard', initialRoofType = 'Pitched Slate / Tile' }) {
+export default function LeadForm({
+  initialOfferId = 'residential-standard',
+  initialRoofType = 'Pitched Slate / Tile',
+}) {
   const navigate = useNavigate()
   const [step, setStep] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
 
-  // Idempotency key prevents duplicate leads on double-click/retry
   const [idempotencyKey] = useState(() =>
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
@@ -24,12 +26,14 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     offerId: initialOfferId,
     roofType: initialRoofType,
     monthlyBillRange: '€150 – €250 / month',
+    propertyOwnership: 'Homeowner / Property Owner',
+    propertyAge: 'Built before 2021 (SEAI Grant Eligible)',
+    projectTimeline: 'Within 1–3 months',
     fullName: '',
     email: '',
     phone: '',
     gdprConsent: false,
     marketingOptIn: false,
-    // Honeypot field (hidden from real users)
     websiteUrl: '',
   })
 
@@ -58,7 +62,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     return true
   }
 
-  const handleNextStep = () => {
+  const handleNextFromStep1 = () => {
     if (!validateStep1()) return
     trackEvent('funnel_step_complete', {
       step_name: 'eircode_check_passed',
@@ -68,6 +72,32 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
   }
 
   const validateStep2 = () => {
+    const errors = {}
+    if (!formData.propertyOwnership.trim()) {
+      errors.propertyOwnership = 'Please select your property ownership status.'
+    }
+    if (!formData.projectTimeline.trim()) {
+      errors.projectTimeline = 'Please select your target timeline.'
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      trackEvent('form_validation_error', { step: 2, fields: Object.keys(errors) })
+      return false
+    }
+    return true
+  }
+
+  const handleNextFromStep2 = () => {
+    if (!validateStep2()) return
+    trackEvent('funnel_step_complete', {
+      step_name: 'pre_qualification_passed',
+      offer_id: formData.offerId,
+      timeline: formData.projectTimeline,
+    })
+    setStep(3)
+  }
+
+  const validateStep3 = () => {
     const errors = {}
     if (formData.fullName.trim().length < 2) {
       errors.fullName = 'Please enter your full name.'
@@ -84,7 +114,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      trackEvent('form_validation_error', { step: 2, fields: Object.keys(errors) })
+      trackEvent('form_validation_error', { step: 3, fields: Object.keys(errors) })
       return false
     }
     return true
@@ -94,7 +124,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     e.preventDefault()
     setServerError('')
 
-    if (!validateStep2()) return
+    if (!validateStep3()) return
 
     setSubmitting(true)
     try {
@@ -120,6 +150,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
       trackEvent('generate_lead', {
         offer_id: formData.offerId,
         lead_reference: result.referenceId,
+        triage_score: result.triageScore,
       })
 
       navigate('/thank-you', {
@@ -128,6 +159,10 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
           eircode: formData.eircode.trim().toUpperCase(),
           offerId: formData.offerId,
           fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          triageScore: result.triageScore,
+          recommendedAction: result.recommendedAction,
         },
       })
     } catch (err) {
@@ -137,17 +172,20 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     }
   }
 
+  const stepTitles = {
+    1: 'Eircode Roof & Grid Feasibility Check',
+    2: 'Structured Property & Grant Qualification',
+    3: 'Technical Survey Contact Details',
+  }
+
   return (
     <div className="rounded-sm border-2 border-[#1E293B] bg-white p-6 shadow-sm sm:p-8">
-      {/* Progress Indicator */}
       <div className="mb-6 flex items-center justify-between border-b-2 border-slate-200 pb-4">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-            Step {step} of 2
+            Step {step} of 3
           </span>
-          <h2 className="text-xl font-extrabold text-[#1E293B]">
-            {step === 1 ? 'Eircode Roof & Grid Feasibility Check' : 'Technical Survey Contact Details'}
-          </h2>
+          <h2 className="text-xl font-extrabold text-[#1E293B]">{stepTitles[step]}</h2>
         </div>
         <span className="rounded-sm border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 tabular-nums">
           ROI Only
@@ -155,7 +193,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
-        {/* Honeypot Anti-Spam Field */}
         <div aria-hidden="true" className="hidden">
           <label htmlFor="websiteUrl">Leave this field empty</label>
           <input
@@ -226,19 +263,20 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
                 <option value="Under €150 / month">Under €150 / month</option>
                 <option value="€150 – €250 / month">€150 – €250 / month</option>
                 <option value="€250 – €450 / month">€250 – €450 / month</option>
-                <option value="Over €450 / month (High Usage / Commercial)">Over €450 / month (High Usage / Commercial)</option>
+                <option value="Over €450 / month (High Usage / Commercial)">
+                  Over €450 / month (High Usage / Commercial)
+                </option>
               </select>
             </div>
 
             <div className="pt-2">
               <button
                 type="button"
-                onClick={handleNextStep}
+                onClick={handleNextFromStep1}
                 className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
               >
                 Verify Eircode &amp; Continue →
               </button>
-              {/* Pre-Suasion Micro-Copy (< 12px spacing) */}
               <p className="mt-2 text-center text-xs font-medium text-slate-600">
                 No-obligation technical assessment · Response {SITE_CONFIG.responseSla}
               </p>
@@ -249,10 +287,103 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
         {step === 2 && (
           <div className="space-y-5">
             <div className="flex items-center justify-between rounded-sm border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950">
-              <span>Eircode Verified: {formData.eircode.trim().toUpperCase()}</span>
+              <span>
+                {formData.eircode.trim().toUpperCase()} · {formData.monthlyBillRange}
+              </span>
               <button
                 type="button"
                 onClick={() => setStep(1)}
+                className="cursor-pointer underline hover:text-[#EA580C]"
+              >
+                Edit
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="ownership-select" className="block text-sm font-bold text-[#1E293B]">
+                Ownership / Decision Role <span className="text-[#EA580C]">*</span>
+              </label>
+              <select
+                id="ownership-select"
+                value={formData.propertyOwnership}
+                onChange={(e) => updateField('propertyOwnership', e.target.value)}
+                className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
+              >
+                <option value="Homeowner / Property Owner">Homeowner / Property Owner</option>
+                <option value="Business Director / Commercial Owner">
+                  Business Director / Commercial Owner
+                </option>
+                <option value="Farm / Agricultural Operator">Farm / Agricultural Operator</option>
+                <option value="Managing Agent / Authorised Representative">
+                  Managing Agent / Authorised Representative
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="age-select" className="block text-sm font-bold text-[#1E293B]">
+                Building Age &amp; Grant Context
+              </label>
+              <select
+                id="age-select"
+                value={formData.propertyAge}
+                onChange={(e) => updateField('propertyAge', e.target.value)}
+                className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
+              >
+                <option value="Built before 2021 (SEAI Grant Eligible)">
+                  Built before 2021 (SEAI Residential Grant Eligible)
+                </option>
+                <option value="Built 2021 or later">Built 2021 or later</option>
+                <option value="Commercial / Agricultural Facility">
+                  Commercial / Agricultural Facility (NDMG / ACA)
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="timeline-select" className="block text-sm font-bold text-[#1E293B]">
+                Target Installation Window <span className="text-[#EA580C]">*</span>
+              </label>
+              <select
+                id="timeline-select"
+                value={formData.projectTimeline}
+                onChange={(e) => updateField('projectTimeline', e.target.value)}
+                className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
+              >
+                <option value="Immediate / Within 30 days">Immediate / Within 30 days</option>
+                <option value="Within 1–3 months">Within 1–3 months</option>
+                <option value="Planning for next quarter">Planning for next quarter</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-4 pt-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="min-h-[56px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-3 text-sm font-bold text-[#1E293B] hover:bg-slate-100"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={handleNextFromStep2}
+                className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
+              >
+                Continue to Contact Details →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between rounded-sm border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950">
+              <span>
+                {formData.eircode.trim().toUpperCase()} · {formData.projectTimeline}
+              </span>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
                 className="cursor-pointer underline hover:text-[#EA580C]"
               >
                 Edit
@@ -325,7 +456,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
               </div>
             </div>
 
-            {/* Mandatory Unchecked GDPR Checkbox (Art. 6(1)(b) / Art. 7(3) EU GDPR & Irish DPA 2018) */}
             <div className="space-y-3 rounded-sm border-2 border-slate-200 bg-slate-50 p-4">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
@@ -349,7 +479,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
                 </p>
               )}
 
-              {/* Separate Optional Marketing Checkbox (Irish ePrivacy S.I. 336/2011) */}
               <label className="flex cursor-pointer items-start gap-3 border-t border-slate-200 pt-3">
                 <input
                   type="checkbox"
@@ -364,7 +493,10 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
             </div>
 
             {serverError && (
-              <div role="alert" className="rounded-sm border-2 border-red-700 bg-red-50 p-3.5 text-xs font-bold text-red-800">
+              <div
+                role="alert"
+                className="rounded-sm border-2 border-red-700 bg-red-50 p-3.5 text-xs font-bold text-red-800"
+              >
                 {serverError}
               </div>
             )}
@@ -372,7 +504,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
             <div className="flex flex-col gap-4 sm:flex-row">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => setStep(2)}
                 className="min-h-[56px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-3 text-sm font-bold text-[#1E293B] hover:bg-slate-100"
               >
                 ← Back

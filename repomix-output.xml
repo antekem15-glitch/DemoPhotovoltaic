@@ -88,212 +88,6 @@ vite.config.js
 <files>
 This section contains the contents of the repository's files.
 
-<file path="api/lead-capture.js">
-// api/lead-capture.js — Vercel Serverless Function (Node.js Runtime)
-import crypto from 'node:crypto'
-
-const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-// Lightweight per-instance caches for rate-limiting & idempotency
-const rateLimitMap = new Map()
-const idempotencyCache = new Map()
-
-function sanitizeText(value, maxLen = 200) {
-  if (typeof value !== 'string') return ''
-  return value.replace(/[<>]/g, '').trim().slice(0, maxLen)
-}
-
-function isRateLimited(ip) {
-  const now = Date.now()
-  const windowMs = 60_000
-  const maxRequests = 8
-  const entry = rateLimitMap.get(ip) || { count: 0, start: now }
-
-  if (now - entry.start > windowMs) {
-    rateLimitMap.set(ip, { count: 1, start: now })
-    return false
-  }
-
-  entry.count += 1
-  rateLimitMap.set(ip, entry)
-  return entry.count > maxRequests
-}
-
-async function triggerAlertWebhook(context, errorMessage) {
-  const webhookUrl = process.env.ALERT_WEBHOOK_URL
-  if (!webhookUrl) return
-  try {
-    await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        service: 'emerald-grid-solar-ie-lead-capture',
-        severity: 'ERROR',
-        context,
-        error: errorMessage,
-        timestamp: new Date().toISOString(),
-      }),
-    })
-  } catch {
-    // Prevent secondary alert crash
-  }
-}
-
-export default async function handler(req, res) {
-  // 1. LISTENER: Method, Same-Origin & Rate-Limit Verification
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST')
-    return res.status(405).json({ ok: false, message: 'Method Not Allowed' })
-  }
-
-  const origin = req.headers.origin || ''
-  const host = req.headers.host || ''
-  if (origin && host && !origin.includes(host) && !origin.includes('localhost')) {
-    return res.status(403).json({ ok: false, message: 'Invalid request origin.' })
-  }
-
-  const clientIp =
-    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
-    req.socket?.remoteAddress ||
-    'unknown'
-
-  if (isRateLimited(clientIp)) {
-    return res.status(429).json({
-      ok: false,
-      message: 'Too many requests. Please wait one minute before retrying.',
-    })
-  }
-
-  const idempotencyKey = sanitizeText(req.headers['idempotency-key'], 100)
-  if (idempotencyKey && idempotencyCache.has(idempotencyKey)) {
-    return res.status(200).json(idempotencyCache.get(idempotencyKey))
-  }
-
-  try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
-
-    // Honeypot silent drop (returns 200 so bots do not retry)
-    if (body.websiteUrl && String(body.websiteUrl).trim().length > 0) {
-      return res.status(200).json({ ok: true, referenceId: 'FILTERED' })
-    }
-
-    // 2. TRANSLATOR: Server-Side Validation & Lead Routing Classification
-    const eircode = sanitizeText(body.eircode, 10).toUpperCase()
-    const fullName = sanitizeText(body.fullName, 120)
-    const email = sanitizeText(body.email, 160).toLowerCase()
-    const phone = sanitizeText(body.phone, 40)
-    const offerId = sanitizeText(body.offerId, 60) || 'residential-standard'
-    const roofType = sanitizeText(body.roofType, 80)
-    const monthlyBillRange = sanitizeText(body.monthlyBillRange, 80)
-    const sourcePage = sanitizeText(body.sourcePage, 120)
-    const gdprConsent = Boolean(body.gdprConsent)
-    const marketingOptIn = Boolean(body.marketingOptIn)
-
-    if (!EIRCODE_REGEX.test(eircode)) {
-      return res.status(400).json({ ok: false, message: 'Invalid Irish Eircode format.' })
-    }
-    if (fullName.length < 2 || !EMAIL_REGEX.test(email) || phone.length < 7 || !gdprConsent) {
-      return res.status(400).json({
-        ok: false,
-        message: 'Required contact fields or GDPR consent missing.',
-      })
-    }
-
-    const referenceId = `EGS-${new Date().getFullYear()}-${crypto
-      .randomBytes(3)
-      .toString('hex')
-      .toUpperCase()}`
-
-    const routingQueue =
-      offerId === 'commercial-agri' ? 'COMMERCIAL_3PHASE_DESK' : 'RESIDENTIAL_SEAI_DESK'
-
-    const leadRecord = {
-      reference_id: referenceId,
-      jurisdiction: 'IE',
-      routing_queue: routingQueue,
-      eircode,
-      offer_id: offerId,
-      roof_type: roofType,
-      monthly_bill_range: monthlyBillRange,
-      full_name: fullName,
-      email,
-      phone,
-      gdpr_consent: gdprConsent,
-      marketing_opt_in: marketingOptIn,
-      source_page: sourcePage,
-      created_at: new Date().toISOString(),
-    }
-
-    // 3. BRAIN: Persist to Supabase Postgres (RLS Table) if configured
-    const supabaseUrl = process.env.SUPABASE_URL
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-    if (supabaseUrl && supabaseKey) {
-      const dbRes = await fetch(`${supabaseUrl}/rest/v1/solar_leads`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: supabaseKey,
-          Authorization: `Bearer ${supabaseKey}`,
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify(leadRecord),
-      })
-
-      if (!dbRes.ok) {
-        const errText = await dbRes.text()
-        throw new Error(`Supabase insert failed (${dbRes.status}): ${errText}`)
-      }
-    } else {
-      // Demo mode logging when env vars are not yet connected on Vercel
-      console.info('[DEMO LEAD CAPTURED]', JSON.stringify(leadRecord))
-    }
-
-    // Optional Transactional Email via Resend (SPF/DKIM/DMARC domain)
-    const resendApiKey = process.env.RESEND_API_KEY
-    const notifyTo = process.env.SALES_NOTIFY_EMAIL
-    const fromEmail = process.env.RESEND_FROM_EMAIL
-
-    if (resendApiKey && notifyTo && fromEmail) {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${resendApiKey}`,
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [notifyTo],
-          subject: `[${routingQueue}] New Solar Lead ${referenceId} — Eircode ${eircode}`,
-          text: `Reference: ${referenceId}\nQueue: ${routingQueue}\nEircode: ${eircode}\nName: ${fullName}\nEmail: ${email}\nPhone: ${phone}\nSystem: ${offerId}\nRoof: ${roofType}\nBill: ${monthlyBillRange}\nMarketing Opt-In: ${marketingOptIn}`,
-        }),
-      })
-    }
-
-    const successPayload = {
-      ok: true,
-      referenceId,
-      routingQueue,
-    }
-
-    if (idempotencyKey) {
-      idempotencyCache.set(idempotencyKey, successPayload)
-    }
-
-    return res.status(200).json(successPayload)
-  } catch (err) {
-    // 4. GLOBAL ERROR HANDLER
-    console.error('[LEAD_CAPTURE_ERROR]', err)
-    await triggerAlertWebhook('POST /api/lead-capture', err.message || 'Unknown error')
-    return res.status(500).json({
-      ok: false,
-      message: 'We could not process your request right now. Please try again or call our Irish office.',
-    })
-  }
-}
-</file>
-
 <file path="public/robots.txt">
 User-agent: *
 Allow: /
@@ -812,6 +606,390 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss()],
 })
+</file>
+
+<file path="api/lead-capture.js">
+// api/lead-capture.js — Vercel Serverless Function (Node.js Runtime)
+import crypto from 'node:crypto'
+
+const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Lightweight per-instance caches for rate-limiting & idempotency
+const rateLimitMap = new Map()
+const idempotencyCache = new Map()
+
+function sanitizeText(value, maxLen = 200) {
+  if (typeof value !== 'string') return ''
+  return value.replace(/[<>]/g, '').trim().slice(0, maxLen)
+}
+
+function isRateLimited(ip) {
+  const now = Date.now()
+  const windowMs = 60_000
+  const maxRequests = 8
+  const entry = rateLimitMap.get(ip) || { count: 0, start: now }
+
+  if (now - entry.start > windowMs) {
+    rateLimitMap.set(ip, { count: 1, start: now })
+    return false
+  }
+
+  entry.count += 1
+  rateLimitMap.set(ip, entry)
+  return entry.count > maxRequests
+}
+
+async function triggerAlertWebhook(context, errorMessage) {
+  const webhookUrl = process.env.ALERT_WEBHOOK_URL
+  if (!webhookUrl) return
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service: 'emerald-grid-solar-ie-lead-capture',
+        severity: 'ERROR',
+        context,
+        error: errorMessage,
+        timestamp: new Date().toISOString(),
+      }),
+    })
+  } catch {
+    // Prevent secondary alert crash
+  }
+}
+
+function buildFallbackTriage({ offerId, roofType, monthlyBillRange, routingQueue }) {
+  const isHigh =
+    offerId === 'commercial-agri' ||
+    offerId === 'residential-ev-hp' ||
+    /over\s*[€£]?\s*450|250\s*[–-]\s*[€£]?\s*450|3-phase|commercial/i.test(monthlyBillRange)
+
+  return {
+    score: isHigh ? 'HIGH' : 'STANDARD',
+    priorityLabel: isHigh ? 'P1 — Fast-Track Callback' : 'P2 — Standard Queue',
+    summary: `${routingQueue} enquiry for ${offerId} (${roofType || 'roof unspecified'}) with spend "${monthlyBillRange || 'unspecified'}".`,
+    recommendedAction: isHigh
+      ? 'Prioritise same-day engineering callback and verify grid/load profile.'
+      : 'Confirm roof orientation, MPRN/usage details, and schedule technical survey.',
+  }
+}
+
+async function runAiLeadTriage(payload) {
+  const fallback = buildFallbackTriage(payload)
+  const groqKey = process.env.GROQ_API_KEY
+  const geminiKey = process.env.GEMINI_API_KEY
+
+  const prompt = [
+    'Classify this inbound solar/energy lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), priorityLabel (string), summary (max 25 words), recommendedAction (max 20 words).',
+    `Queue: ${payload.routingQueue}`,
+    `Offer: ${payload.offerId}`,
+    `Roof: ${payload.roofType || 'n/a'}`,
+    `Monthly Spend: ${payload.monthlyBillRange || 'n/a'}`,
+    `Postcode/Eircode: ${payload.eircode}`,
+  ].join('\n')
+
+  try {
+    if (groqKey) {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${groqKey}`,
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          temperature: 0.1,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: 'Return valid JSON only.' },
+            { role: 'user', content: prompt },
+          ],
+        }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const raw = data?.choices?.[0]?.message?.content
+        const parsed = raw ? JSON.parse(raw) : null
+        if (parsed?.score && parsed?.summary) {
+          return {
+            score: ['HIGH', 'MEDIUM', 'STANDARD'].includes(parsed.score) ? parsed.score : fallback.score,
+            priorityLabel: sanitizeText(parsed.priorityLabel, 80) || fallback.priorityLabel,
+            summary: sanitizeText(parsed.summary, 240) || fallback.summary,
+            recommendedAction: sanitizeText(parsed.recommendedAction, 200) || fallback.recommendedAction,
+          }
+        }
+      }
+    } else if (geminiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+        }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text
+        const parsed = raw ? JSON.parse(raw) : null
+        if (parsed?.score && parsed?.summary) {
+          return {
+            score: ['HIGH', 'MEDIUM', 'STANDARD'].includes(parsed.score) ? parsed.score : fallback.score,
+            priorityLabel: sanitizeText(parsed.priorityLabel, 80) || fallback.priorityLabel,
+            summary: sanitizeText(parsed.summary, 240) || fallback.summary,
+            recommendedAction: sanitizeText(parsed.recommendedAction, 200) || fallback.recommendedAction,
+          }
+        }
+      }
+    }
+  } catch (aiErr) {
+    console.warn('[AI_TRIAGE_FALLBACK]', aiErr?.message || aiErr)
+  }
+
+  return fallback
+}
+
+async function sendHighValueSmsAlert({ referenceId, fullName, phone, eircode, offerId, triage }) {
+  const sid = process.env.TWILIO_ACCOUNT_SID
+  const token = process.env.TWILIO_AUTH_TOKEN
+  const from = process.env.TWILIO_FROM_NUMBER
+  const to = process.env.ALERT_SMS_TO
+
+  if (!sid || !token || !from || !to) return
+
+  const smsBody = [
+    `[${triage.score} LEAD] ${referenceId}`,
+    `${fullName} (${phone})`,
+    `${offerId} · ${eircode}`,
+    triage.recommendedAction,
+  ]
+    .join(' | ')
+    .slice(0, 320)
+
+  try {
+    const auth = Buffer.from(`${sid}:${token}`).toString('base64')
+    const params = new URLSearchParams({ To: to, From: from, Body: smsBody })
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: params,
+    })
+    if (!res.ok) {
+      const errText = await res.text()
+      console.warn('[HIGH_VALUE_SMS_FAILED]', res.status, errText)
+    }
+  } catch (smsErr) {
+    console.warn('[HIGH_VALUE_SMS_ERROR]', smsErr?.message || smsErr)
+  }
+}
+
+export default async function handler(req, res) {
+  // 1. LISTENER: Method, Same-Origin & Rate-Limit Verification
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST')
+    return res.status(405).json({ ok: false, message: 'Method Not Allowed' })
+  }
+
+  const origin = req.headers.origin || ''
+  const host = req.headers.host || ''
+  if (origin && host && !origin.includes(host) && !origin.includes('localhost')) {
+    return res.status(403).json({ ok: false, message: 'Invalid request origin.' })
+  }
+
+  const clientIp =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket?.remoteAddress ||
+    'unknown'
+
+  if (isRateLimited(clientIp)) {
+    return res.status(429).json({
+      ok: false,
+      message: 'Too many requests. Please wait one minute before retrying.',
+    })
+  }
+
+  const idempotencyKey = sanitizeText(req.headers['idempotency-key'], 100)
+  if (idempotencyKey && idempotencyCache.has(idempotencyKey)) {
+    return res.status(200).json(idempotencyCache.get(idempotencyKey))
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
+
+    // Honeypot silent drop (returns 200 so bots do not retry)
+    if (body.websiteUrl && String(body.websiteUrl).trim().length > 0) {
+      return res.status(200).json({ ok: true, referenceId: 'FILTERED' })
+    }
+
+    // 2. TRANSLATOR: Server-Side Validation & Lead Routing Classification
+    const eircode = sanitizeText(body.eircode, 10).toUpperCase()
+    const fullName = sanitizeText(body.fullName, 120)
+    const email = sanitizeText(body.email, 160).toLowerCase()
+    const phone = sanitizeText(body.phone, 40)
+    const offerId = sanitizeText(body.offerId, 60) || 'residential-standard'
+    const roofType = sanitizeText(body.roofType, 80)
+    const monthlyBillRange = sanitizeText(body.monthlyBillRange, 80)
+    const sourcePage = sanitizeText(body.sourcePage, 120)
+    const gdprConsent = Boolean(body.gdprConsent)
+    const marketingOptIn = Boolean(body.marketingOptIn)
+
+    if (!EIRCODE_REGEX.test(eircode)) {
+      return res.status(400).json({ ok: false, message: 'Invalid Irish Eircode format.' })
+    }
+    if (fullName.length < 2 || !EMAIL_REGEX.test(email) || phone.length < 7 || !gdprConsent) {
+      return res.status(400).json({
+        ok: false,
+        message: 'Required contact fields or GDPR consent missing.',
+      })
+    }
+
+    const referenceId = `EGS-${new Date().getFullYear()}-${crypto
+      .randomBytes(3)
+      .toString('hex')
+      .toUpperCase()}`
+
+    const routingQueue =
+      offerId === 'commercial-agri' ? 'COMMERCIAL_3PHASE_DESK' : 'RESIDENTIAL_SEAI_DESK'
+
+    const triage = await runAiLeadTriage({
+      offerId,
+      roofType,
+      monthlyBillRange,
+      routingQueue,
+      eircode,
+    })
+
+    const isHighValueLead =
+      triage.score === 'HIGH' ||
+      offerId === 'commercial-agri' ||
+      offerId === 'residential-ev-hp'
+
+    const leadRecord = {
+      reference_id: referenceId,
+      jurisdiction: 'IE',
+      routing_queue: routingQueue,
+      eircode,
+      offer_id: offerId,
+      roof_type: roofType,
+      monthly_bill_range: monthlyBillRange,
+      full_name: fullName,
+      email,
+      phone,
+      gdpr_consent: gdprConsent,
+      marketing_opt_in: marketingOptIn,
+      source_page: sourcePage,
+      created_at: new Date().toISOString(),
+    }
+
+    // 3. BRAIN: Persist to Supabase Postgres (RLS Table) if configured
+    const supabaseUrl = process.env.SUPABASE_URL
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+    if (supabaseUrl && supabaseKey) {
+      const dbRes = await fetch(`${supabaseUrl}/rest/v1/solar_leads`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(leadRecord),
+      })
+
+      if (!dbRes.ok) {
+        const errText = await dbRes.text()
+        throw new Error(`Supabase insert failed (${dbRes.status}): ${errText}`)
+      }
+    } else {
+      // Demo mode logging when env vars are not yet connected on Vercel
+      console.info('[DEMO LEAD CAPTURED]', JSON.stringify({ ...leadRecord, triage }))
+    }
+
+    // Optional Transactional Email Dossier via Resend (SPF/DKIM/DMARC domain)
+    const resendApiKey = process.env.RESEND_API_KEY
+    const notifyTo = process.env.SALES_NOTIFY_EMAIL
+    const fromEmail = process.env.RESEND_FROM_EMAIL
+
+    if (resendApiKey && notifyTo && fromEmail) {
+      try {
+        const emailRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendApiKey}`,
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: [notifyTo],
+            subject: `[${triage.score} · ${routingQueue}] Lead ${referenceId} — ${eircode}`,
+            text: [
+              `AI Triage Score: ${triage.score} (${triage.priorityLabel})`,
+              `Summary: ${triage.summary}`,
+              `Recommended Action: ${triage.recommendedAction}`,
+              '',
+              `Reference: ${referenceId}`,
+              `Queue: ${routingQueue}`,
+              `Eircode: ${eircode}`,
+              `Name: ${fullName}`,
+              `Email: ${email}`,
+              `Phone: ${phone}`,
+              `System: ${offerId}`,
+              `Roof: ${roofType}`,
+              `Bill: ${monthlyBillRange}`,
+              `Marketing Opt-In: ${marketingOptIn}`,
+            ].join('\n'),
+          }),
+        })
+        if (!emailRes.ok) {
+          const mailErr = await emailRes.text()
+          console.warn('[RESEND_EMAIL_FAILED]', emailRes.status, mailErr)
+        }
+      } catch (mailErr) {
+        console.warn('[RESEND_EMAIL_ERROR]', mailErr?.message || mailErr)
+      }
+    }
+
+    // Optional Instant SMS Eil-Alert for High-Value Leads via Twilio
+    if (isHighValueLead) {
+      await sendHighValueSmsAlert({
+        referenceId,
+        fullName,
+        phone,
+        eircode,
+        offerId,
+        triage,
+      })
+    }
+
+    const successPayload = {
+      ok: true,
+      referenceId,
+      routingQueue,
+      triageScore: triage.score,
+    }
+
+    if (idempotencyKey) {
+      idempotencyCache.set(idempotencyKey, successPayload)
+    }
+
+    return res.status(200).json(successPayload)
+  } catch (err) {
+    // 4. GLOBAL ERROR HANDLER
+    console.error('[LEAD_CAPTURE_ERROR]', err)
+    await triggerAlertWebhook('POST /api/lead-capture', err.message || 'Unknown error')
+    return res.status(500).json({
+      ok: false,
+      message: 'We could not process your request right now. Please try again or call our Irish office.',
+    })
+  }
+}
 </file>
 
 <file path="public/ai-catalog.json">
@@ -1392,13 +1570,51 @@ export default function NotFoundPage() {
 </file>
 
 <file path="src/pages/ThankYouPage.jsx">
+import { useState } from 'react'
 import { Link, useLocation } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
+
+const SURVEY_SLOTS = [
+  { id: 'tomorrow-0930', label: 'Tomorrow · 09:30 – 10:30 (Morning Call)' },
+  { id: 'tomorrow-1400', label: 'Tomorrow · 14:00 – 15:00 (Afternoon Call)' },
+  { id: 'thu-1030', label: 'Thursday · 10:30 – 11:30 (Engineering Review)' },
+  { id: 'fri-1300', label: 'Friday · 13:00 – 14:00 (Site & Grid Slot)' },
+]
 
 export default function ThankYouPage() {
   const { state } = useLocation()
   const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
   const eircode = state?.eircode || '[Eircode Submitted]'
+
+  const [selectedSlotId, setSelectedSlotId] = useState(SURVEY_SLOTS[0].id)
+  const [slotConfirmed, setSlotConfirmed] = useState(false)
+  const [reminderEnabled, setReminderEnabled] = useState(true)
+
+  const activeSlot = SURVEY_SLOTS.find((s) => s.id === selectedSlotId) || SURVEY_SLOTS[0]
+
+  const downloadCalendarInvite = () => {
+    const icsContent = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Emerald Grid Solar//Survey Booking//EN',
+      'BEGIN:VEVENT',
+      `UID:${referenceId}@emeraldgridsolar-demo.ie`,
+      `SUMMARY:Solar Feasibility & Survey Call (${eircode})`,
+      `DESCRIPTION:Reference: ${referenceId} | Slot: ${activeSlot.label}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n')
+
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `solar-survey-${referenceId}.ics`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
@@ -1412,7 +1628,9 @@ export default function ThankYouPage() {
         </h1>
 
         <p className="mt-3 text-base leading-relaxed text-slate-700">
-          Our engineering team has received your solar assessment request for <strong className="tabular-nums">{eircode}</strong> and will contact you {SITE_CONFIG.responseSla}.
+          Our engineering team has received your solar assessment request for{' '}
+          <strong className="tabular-nums">{eircode}</strong> and will contact you{' '}
+          {SITE_CONFIG.responseSla}.
         </p>
 
         <div className="mt-6 rounded-sm border-2 border-slate-200 bg-[#F8FAFC] p-4 font-mono text-sm tabular-nums">
@@ -1420,15 +1638,89 @@ export default function ThankYouPage() {
           <span className="mt-1 block font-extrabold text-[#1E293B]">{referenceId}</span>
         </div>
 
-        {/* Post-Conversion Cognitive Dissonance Reduction Checklist */}
+        {/* Appointment & No-Show Prevention Block */}
+        <div className="mt-8 rounded-sm border-2 border-[#1E293B] bg-[#F8FAFC] p-6">
+          <h2 className="text-lg font-extrabold text-[#1E293B]">
+            Priority Survey Slot &amp; No-Show Reminder Setup
+          </h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Lock in a preferred engineering call window and automated reminder cadence to keep your slot on schedule.
+          </p>
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {SURVEY_SLOTS.map((slot) => {
+              const isSelected = slot.id === selectedSlotId
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSlotId(slot.id)
+                    setSlotConfirmed(false)
+                  }}
+                  className={`min-h-[48px] cursor-pointer rounded-sm border-2 px-3.5 py-2.5 text-left text-xs font-bold transition ${
+                    isSelected
+                      ? 'border-[#1E293B] bg-[#1E293B] text-white'
+                      : 'border-slate-300 bg-white text-[#1E293B] hover:border-[#1E293B]'
+                  }`}
+                >
+                  {slot.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <label className="mt-4 flex cursor-pointer items-center gap-3 text-xs font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={reminderEnabled}
+              onChange={(e) => setReminderEnabled(e.target.checked)}
+              className="h-4 w-4 accent-[#059669]"
+            />
+            <span>
+              Send automated 24h &amp; 2h pre-call confirmation reminder (reduces missed survey appointments)
+            </span>
+          </label>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSlotConfirmed(true)}
+              className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#9A3412]"
+            >
+              {slotConfirmed ? 'Slot Reserved ✓' : 'Confirm Preferred Slot'}
+            </button>
+            <button
+              type="button"
+              onClick={downloadCalendarInvite}
+              className="min-h-[48px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1E293B] transition hover:bg-slate-100"
+            >
+              Download Calendar (.ics)
+            </button>
+          </div>
+
+          {slotConfirmed && (
+            <p className="mt-3 rounded-sm border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950">
+              Reserved: {activeSlot.label} · Reminders:{' '}
+              {reminderEnabled ? 'Active (24h & 2h before call)' : 'Manual only'}
+            </p>
+          )}
+        </div>
+
         <div className="mt-8 border-t-2 border-slate-200 pt-6">
           <h2 className="text-lg font-extrabold text-[#1E293B]">
             Optional Preparation Checklist for Your Survey Call
           </h2>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
-            <li>• Locate your 11-digit <strong>MPRN</strong> on the top right of a recent electricity bill (required for SEAI &amp; ESB NC6 checks).</li>
-            <li>• Note the approximate year your home or commercial unit was built (relevant for SEAI pre-2021 rules).</li>
-            <li>• Check if your main consumer unit (fuse board) is easily accessible for a quick photo during the site audit.</li>
+            <li>
+              • Locate your 11-digit <strong>MPRN</strong> on the top right of a recent electricity bill (required for SEAI &amp; ESB NC6 checks).
+            </li>
+            <li>
+              • Note the approximate year your home or commercial unit was built (relevant for SEAI pre-2021 rules).
+            </li>
+            <li>
+              • Check if your main consumer unit (fuse board) is easily accessible for a quick photo during the site audit.
+            </li>
           </ul>
         </div>
 
@@ -1614,14 +1906,16 @@ import { trackEvent } from '../lib/consentManager'
 
 const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
 
-export default function LeadForm({ initialOfferId = 'residential-standard', initialRoofType = 'Pitched Slate / Tile' }) {
+export default function LeadForm({
+  initialOfferId = 'residential-standard',
+  initialRoofType = 'Pitched Slate / Tile',
+}) {
   const navigate = useNavigate()
   const [step, setStep] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
 
-  // Idempotency key prevents duplicate leads on double-click/retry
   const [idempotencyKey] = useState(() =>
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
@@ -1633,12 +1927,14 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     offerId: initialOfferId,
     roofType: initialRoofType,
     monthlyBillRange: '€150 – €250 / month',
+    propertyOwnership: 'Homeowner / Property Owner',
+    propertyAge: 'Built before 2021 (SEAI Grant Eligible)',
+    projectTimeline: 'Within 1–3 months',
     fullName: '',
     email: '',
     phone: '',
     gdprConsent: false,
     marketingOptIn: false,
-    // Honeypot field (hidden from real users)
     websiteUrl: '',
   })
 
@@ -1667,7 +1963,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     return true
   }
 
-  const handleNextStep = () => {
+  const handleNextFromStep1 = () => {
     if (!validateStep1()) return
     trackEvent('funnel_step_complete', {
       step_name: 'eircode_check_passed',
@@ -1677,6 +1973,32 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
   }
 
   const validateStep2 = () => {
+    const errors = {}
+    if (!formData.propertyOwnership.trim()) {
+      errors.propertyOwnership = 'Please select your property ownership status.'
+    }
+    if (!formData.projectTimeline.trim()) {
+      errors.projectTimeline = 'Please select your target timeline.'
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      trackEvent('form_validation_error', { step: 2, fields: Object.keys(errors) })
+      return false
+    }
+    return true
+  }
+
+  const handleNextFromStep2 = () => {
+    if (!validateStep2()) return
+    trackEvent('funnel_step_complete', {
+      step_name: 'pre_qualification_passed',
+      offer_id: formData.offerId,
+      timeline: formData.projectTimeline,
+    })
+    setStep(3)
+  }
+
+  const validateStep3 = () => {
     const errors = {}
     if (formData.fullName.trim().length < 2) {
       errors.fullName = 'Please enter your full name.'
@@ -1693,7 +2015,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      trackEvent('form_validation_error', { step: 2, fields: Object.keys(errors) })
+      trackEvent('form_validation_error', { step: 3, fields: Object.keys(errors) })
       return false
     }
     return true
@@ -1703,7 +2025,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     e.preventDefault()
     setServerError('')
 
-    if (!validateStep2()) return
+    if (!validateStep3()) return
 
     setSubmitting(true)
     try {
@@ -1729,6 +2051,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
       trackEvent('generate_lead', {
         offer_id: formData.offerId,
         lead_reference: result.referenceId,
+        triage_score: result.triageScore,
       })
 
       navigate('/thank-you', {
@@ -1737,6 +2060,10 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
           eircode: formData.eircode.trim().toUpperCase(),
           offerId: formData.offerId,
           fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          triageScore: result.triageScore,
+          recommendedAction: result.recommendedAction,
         },
       })
     } catch (err) {
@@ -1746,17 +2073,20 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
     }
   }
 
+  const stepTitles = {
+    1: 'Eircode Roof & Grid Feasibility Check',
+    2: 'Structured Property & Grant Qualification',
+    3: 'Technical Survey Contact Details',
+  }
+
   return (
     <div className="rounded-sm border-2 border-[#1E293B] bg-white p-6 shadow-sm sm:p-8">
-      {/* Progress Indicator */}
       <div className="mb-6 flex items-center justify-between border-b-2 border-slate-200 pb-4">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#047857]">
-            Step {step} of 2
+            Step {step} of 3
           </span>
-          <h2 className="text-xl font-extrabold text-[#1E293B]">
-            {step === 1 ? 'Eircode Roof & Grid Feasibility Check' : 'Technical Survey Contact Details'}
-          </h2>
+          <h2 className="text-xl font-extrabold text-[#1E293B]">{stepTitles[step]}</h2>
         </div>
         <span className="rounded-sm border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 tabular-nums">
           ROI Only
@@ -1764,7 +2094,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
-        {/* Honeypot Anti-Spam Field */}
         <div aria-hidden="true" className="hidden">
           <label htmlFor="websiteUrl">Leave this field empty</label>
           <input
@@ -1835,19 +2164,20 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
                 <option value="Under €150 / month">Under €150 / month</option>
                 <option value="€150 – €250 / month">€150 – €250 / month</option>
                 <option value="€250 – €450 / month">€250 – €450 / month</option>
-                <option value="Over €450 / month (High Usage / Commercial)">Over €450 / month (High Usage / Commercial)</option>
+                <option value="Over €450 / month (High Usage / Commercial)">
+                  Over €450 / month (High Usage / Commercial)
+                </option>
               </select>
             </div>
 
             <div className="pt-2">
               <button
                 type="button"
-                onClick={handleNextStep}
+                onClick={handleNextFromStep1}
                 className="min-h-[56px] w-full cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
               >
                 Verify Eircode &amp; Continue →
               </button>
-              {/* Pre-Suasion Micro-Copy (< 12px spacing) */}
               <p className="mt-2 text-center text-xs font-medium text-slate-600">
                 No-obligation technical assessment · Response {SITE_CONFIG.responseSla}
               </p>
@@ -1858,10 +2188,103 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
         {step === 2 && (
           <div className="space-y-5">
             <div className="flex items-center justify-between rounded-sm border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950">
-              <span>Eircode Verified: {formData.eircode.trim().toUpperCase()}</span>
+              <span>
+                {formData.eircode.trim().toUpperCase()} · {formData.monthlyBillRange}
+              </span>
               <button
                 type="button"
                 onClick={() => setStep(1)}
+                className="cursor-pointer underline hover:text-[#EA580C]"
+              >
+                Edit
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="ownership-select" className="block text-sm font-bold text-[#1E293B]">
+                Ownership / Decision Role <span className="text-[#EA580C]">*</span>
+              </label>
+              <select
+                id="ownership-select"
+                value={formData.propertyOwnership}
+                onChange={(e) => updateField('propertyOwnership', e.target.value)}
+                className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
+              >
+                <option value="Homeowner / Property Owner">Homeowner / Property Owner</option>
+                <option value="Business Director / Commercial Owner">
+                  Business Director / Commercial Owner
+                </option>
+                <option value="Farm / Agricultural Operator">Farm / Agricultural Operator</option>
+                <option value="Managing Agent / Authorised Representative">
+                  Managing Agent / Authorised Representative
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="age-select" className="block text-sm font-bold text-[#1E293B]">
+                Building Age &amp; Grant Context
+              </label>
+              <select
+                id="age-select"
+                value={formData.propertyAge}
+                onChange={(e) => updateField('propertyAge', e.target.value)}
+                className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
+              >
+                <option value="Built before 2021 (SEAI Grant Eligible)">
+                  Built before 2021 (SEAI Residential Grant Eligible)
+                </option>
+                <option value="Built 2021 or later">Built 2021 or later</option>
+                <option value="Commercial / Agricultural Facility">
+                  Commercial / Agricultural Facility (NDMG / ACA)
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="timeline-select" className="block text-sm font-bold text-[#1E293B]">
+                Target Installation Window <span className="text-[#EA580C]">*</span>
+              </label>
+              <select
+                id="timeline-select"
+                value={formData.projectTimeline}
+                onChange={(e) => updateField('projectTimeline', e.target.value)}
+                className="mt-1.5 min-h-[52px] w-full rounded-sm border-2 border-[#1E293B] bg-white px-4 text-sm font-semibold text-[#1E293B]"
+              >
+                <option value="Immediate / Within 30 days">Immediate / Within 30 days</option>
+                <option value="Within 1–3 months">Within 1–3 months</option>
+                <option value="Planning for next quarter">Planning for next quarter</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-4 pt-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="min-h-[56px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-3 text-sm font-bold text-[#1E293B] hover:bg-slate-100"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={handleNextFromStep2}
+                className="min-h-[56px] flex-1 cursor-pointer rounded-sm border-2 border-[#1E293B] bg-[#C2410C] px-6 py-3.5 text-base font-extrabold text-white transition hover:bg-[#9A3412]"
+              >
+                Continue to Contact Details →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between rounded-sm border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950">
+              <span>
+                {formData.eircode.trim().toUpperCase()} · {formData.projectTimeline}
+              </span>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
                 className="cursor-pointer underline hover:text-[#EA580C]"
               >
                 Edit
@@ -1934,7 +2357,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
               </div>
             </div>
 
-            {/* Mandatory Unchecked GDPR Checkbox (Art. 6(1)(b) / Art. 7(3) EU GDPR & Irish DPA 2018) */}
             <div className="space-y-3 rounded-sm border-2 border-slate-200 bg-slate-50 p-4">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
@@ -1958,7 +2380,6 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
                 </p>
               )}
 
-              {/* Separate Optional Marketing Checkbox (Irish ePrivacy S.I. 336/2011) */}
               <label className="flex cursor-pointer items-start gap-3 border-t border-slate-200 pt-3">
                 <input
                   type="checkbox"
@@ -1973,7 +2394,10 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
             </div>
 
             {serverError && (
-              <div role="alert" className="rounded-sm border-2 border-red-700 bg-red-50 p-3.5 text-xs font-bold text-red-800">
+              <div
+                role="alert"
+                className="rounded-sm border-2 border-red-700 bg-red-50 p-3.5 text-xs font-bold text-red-800"
+              >
                 {serverError}
               </div>
             )}
@@ -1981,7 +2405,7 @@ export default function LeadForm({ initialOfferId = 'residential-standard', init
             <div className="flex flex-col gap-4 sm:flex-row">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => setStep(2)}
                 className="min-h-[56px] cursor-pointer rounded-sm border-2 border-[#1E293B] bg-white px-5 py-3 text-sm font-bold text-[#1E293B] hover:bg-slate-100"
               >
                 ← Back

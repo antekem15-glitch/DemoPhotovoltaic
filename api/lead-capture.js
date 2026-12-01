@@ -4,7 +4,6 @@ import crypto from 'node:crypto'
 const EIRCODE_REGEX = /^[AC-FHKNPRTV-Y]{1}[0-9]{1}[0-9W]{1}\s?[0-9AC-FHKNPRTV-Y]{4}$/i
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// Lightweight per-instance caches for rate-limiting & idempotency
 const rateLimitMap = new Map()
 const idempotencyCache = new Map()
 
@@ -49,7 +48,14 @@ async function triggerAlertWebhook(context, errorMessage) {
   }
 }
 
-function buildFallbackTriage({ offerId, roofType, monthlyBillRange, routingQueue }) {
+function buildFallbackTriage({
+  offerId,
+  roofType,
+  monthlyBillRange,
+  routingQueue,
+  propertyOwnership,
+  projectTimeline,
+}) {
   const isHigh =
     offerId === 'commercial-agri' ||
     offerId === 'residential-ev-hp' ||
@@ -57,8 +63,15 @@ function buildFallbackTriage({ offerId, roofType, monthlyBillRange, routingQueue
 
   return {
     score: isHigh ? 'HIGH' : 'STANDARD',
+    leadTier: isHigh ? 'ENTERPRISE_FAST_TRACK' : 'QUALIFIED_STANDARD',
+    estimatedDealValue:
+      offerId === 'commercial-agri'
+        ? '€28,000 – €95,000+'
+        : offerId === 'residential-ev-hp'
+          ? '€11,500 – €16,500'
+          : '€8,500 – €12,000',
     priorityLabel: isHigh ? 'P1 — Fast-Track Callback' : 'P2 — Standard Queue',
-    summary: `${routingQueue} enquiry for ${offerId} (${roofType || 'roof unspecified'}) with spend "${monthlyBillRange || 'unspecified'}".`,
+    summary: `${routingQueue} (${propertyOwnership || 'Owner'}) for ${offerId} (${roofType || 'roof unspecified'}), spend "${monthlyBillRange || 'unspecified'}", timeline "${projectTimeline || 'n/a'}".`,
     recommendedAction: isHigh
       ? 'Prioritise same-day engineering callback and verify grid/load profile.'
       : 'Confirm roof orientation, MPRN/usage details, and schedule technical survey.',
@@ -71,9 +84,12 @@ async function runAiLeadTriage(payload) {
   const geminiKey = process.env.GEMINI_API_KEY
 
   const prompt = [
-    'Classify this inbound solar/energy lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), priorityLabel (string), summary (max 25 words), recommendedAction (max 20 words).',
+    'Classify this inbound solar/energy lead into strict JSON with keys: score ("HIGH"|"MEDIUM"|"STANDARD"), leadTier (string), estimatedDealValue (string), priorityLabel (string), summary (max 28 words), recommendedAction (max 22 words).',
     `Queue: ${payload.routingQueue}`,
     `Offer: ${payload.offerId}`,
+    `Ownership: ${payload.propertyOwnership || 'n/a'}`,
+    `Building Age: ${payload.propertyAge || 'n/a'}`,
+    `Timeline: ${payload.projectTimeline || 'n/a'}`,
     `Roof: ${payload.roofType || 'n/a'}`,
     `Monthly Spend: ${payload.monthlyBillRange || 'n/a'}`,
     `Postcode/Eircode: ${payload.eircode}`,
@@ -103,10 +119,16 @@ async function runAiLeadTriage(payload) {
         const parsed = raw ? JSON.parse(raw) : null
         if (parsed?.score && parsed?.summary) {
           return {
-            score: ['HIGH', 'MEDIUM', 'STANDARD'].includes(parsed.score) ? parsed.score : fallback.score,
+            score: ['HIGH', 'MEDIUM', 'STANDARD'].includes(parsed.score)
+              ? parsed.score
+              : fallback.score,
+            leadTier: sanitizeText(parsed.leadTier, 60) || fallback.leadTier,
+            estimatedDealValue:
+              sanitizeText(parsed.estimatedDealValue, 60) || fallback.estimatedDealValue,
             priorityLabel: sanitizeText(parsed.priorityLabel, 80) || fallback.priorityLabel,
-            summary: sanitizeText(parsed.summary, 240) || fallback.summary,
-            recommendedAction: sanitizeText(parsed.recommendedAction, 200) || fallback.recommendedAction,
+            summary: sanitizeText(parsed.summary, 260) || fallback.summary,
+            recommendedAction:
+              sanitizeText(parsed.recommendedAction, 200) || fallback.recommendedAction,
           }
         }
       }
@@ -126,10 +148,16 @@ async function runAiLeadTriage(payload) {
         const parsed = raw ? JSON.parse(raw) : null
         if (parsed?.score && parsed?.summary) {
           return {
-            score: ['HIGH', 'MEDIUM', 'STANDARD'].includes(parsed.score) ? parsed.score : fallback.score,
+            score: ['HIGH', 'MEDIUM', 'STANDARD'].includes(parsed.score)
+              ? parsed.score
+              : fallback.score,
+            leadTier: sanitizeText(parsed.leadTier, 60) || fallback.leadTier,
+            estimatedDealValue:
+              sanitizeText(parsed.estimatedDealValue, 60) || fallback.estimatedDealValue,
             priorityLabel: sanitizeText(parsed.priorityLabel, 80) || fallback.priorityLabel,
-            summary: sanitizeText(parsed.summary, 240) || fallback.summary,
-            recommendedAction: sanitizeText(parsed.recommendedAction, 200) || fallback.recommendedAction,
+            summary: sanitizeText(parsed.summary, 260) || fallback.summary,
+            recommendedAction:
+              sanitizeText(parsed.recommendedAction, 200) || fallback.recommendedAction,
           }
         }
       }
@@ -153,7 +181,7 @@ async function sendHighValueSmsAlert({ referenceId, fullName, phone, eircode, of
     `[${triage.score} LEAD] ${referenceId}`,
     `${fullName} (${phone})`,
     `${offerId} · ${eircode}`,
-    triage.recommendedAction,
+    `${triage.estimatedDealValue} · ${triage.recommendedAction}`,
   ]
     .join(' | ')
     .slice(0, 320)
@@ -178,8 +206,41 @@ async function sendHighValueSmsAlert({ referenceId, fullName, phone, eircode, of
   }
 }
 
+async function dispatchCrmAndChannelWebhooks(leadRecord, triage) {
+  const crmUrl = process.env.CRM_WEBHOOK_URL
+  if (crmUrl) {
+    try {
+      await fetch(crmUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event: 'lead.qualified',
+          lead: leadRecord,
+          triage,
+        }),
+      })
+    } catch (crmErr) {
+      console.warn('[CRM_WEBHOOK_ERROR]', crmErr?.message || crmErr)
+    }
+  }
+
+  const channelUrl = process.env.CHANNEL_ALERT_WEBHOOK_URL
+  if (channelUrl) {
+    try {
+      await fetch(channelUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: `[${triage.score} · ${triage.leadTier}] ${leadRecord.reference_id} — ${leadRecord.full_name} (${leadRecord.eircode}) | Est: ${triage.estimatedDealValue} | ${triage.summary}`,
+        }),
+      })
+    } catch (chanErr) {
+      console.warn('[CHANNEL_ALERT_ERROR]', chanErr?.message || chanErr)
+    }
+  }
+}
+
 export default async function handler(req, res) {
-  // 1. LISTENER: Method, Same-Origin & Rate-Limit Verification
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ ok: false, message: 'Method Not Allowed' })
@@ -211,12 +272,10 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
 
-    // Honeypot silent drop (returns 200 so bots do not retry)
     if (body.websiteUrl && String(body.websiteUrl).trim().length > 0) {
       return res.status(200).json({ ok: true, referenceId: 'FILTERED' })
     }
 
-    // 2. TRANSLATOR: Server-Side Validation & Lead Routing Classification
     const eircode = sanitizeText(body.eircode, 10).toUpperCase()
     const fullName = sanitizeText(body.fullName, 120)
     const email = sanitizeText(body.email, 160).toLowerCase()
@@ -224,6 +283,9 @@ export default async function handler(req, res) {
     const offerId = sanitizeText(body.offerId, 60) || 'residential-standard'
     const roofType = sanitizeText(body.roofType, 80)
     const monthlyBillRange = sanitizeText(body.monthlyBillRange, 80)
+    const propertyOwnership = sanitizeText(body.propertyOwnership, 80)
+    const propertyAge = sanitizeText(body.propertyAge, 80)
+    const projectTimeline = sanitizeText(body.projectTimeline, 80)
     const sourcePage = sanitizeText(body.sourcePage, 120)
     const gdprConsent = Boolean(body.gdprConsent)
     const marketingOptIn = Boolean(body.marketingOptIn)
@@ -250,6 +312,9 @@ export default async function handler(req, res) {
       offerId,
       roofType,
       monthlyBillRange,
+      propertyOwnership,
+      propertyAge,
+      projectTimeline,
       routingQueue,
       eircode,
     })
@@ -276,7 +341,6 @@ export default async function handler(req, res) {
       created_at: new Date().toISOString(),
     }
 
-    // 3. BRAIN: Persist to Supabase Postgres (RLS Table) if configured
     const supabaseUrl = process.env.SUPABASE_URL
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
@@ -297,11 +361,9 @@ export default async function handler(req, res) {
         throw new Error(`Supabase insert failed (${dbRes.status}): ${errText}`)
       }
     } else {
-      // Demo mode logging when env vars are not yet connected on Vercel
       console.info('[DEMO LEAD CAPTURED]', JSON.stringify({ ...leadRecord, triage }))
     }
 
-    // Optional Transactional Email Dossier via Resend (SPF/DKIM/DMARC domain)
     const resendApiKey = process.env.RESEND_API_KEY
     const notifyTo = process.env.SALES_NOTIFY_EMAIL
     const fromEmail = process.env.RESEND_FROM_EMAIL
@@ -320,6 +382,7 @@ export default async function handler(req, res) {
             subject: `[${triage.score} · ${routingQueue}] Lead ${referenceId} — ${eircode}`,
             text: [
               `AI Triage Score: ${triage.score} (${triage.priorityLabel})`,
+              `Lead Tier: ${triage.leadTier} | Est. Deal Value: ${triage.estimatedDealValue}`,
               `Summary: ${triage.summary}`,
               `Recommended Action: ${triage.recommendedAction}`,
               '',
@@ -330,6 +393,9 @@ export default async function handler(req, res) {
               `Email: ${email}`,
               `Phone: ${phone}`,
               `System: ${offerId}`,
+              `Ownership: ${propertyOwnership}`,
+              `Building Age: ${propertyAge}`,
+              `Timeline: ${projectTimeline}`,
               `Roof: ${roofType}`,
               `Bill: ${monthlyBillRange}`,
               `Marketing Opt-In: ${marketingOptIn}`,
@@ -345,7 +411,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // Optional Instant SMS Eil-Alert for High-Value Leads via Twilio
     if (isHighValueLead) {
       await sendHighValueSmsAlert({
         referenceId,
@@ -357,11 +422,16 @@ export default async function handler(req, res) {
       })
     }
 
+    await dispatchCrmAndChannelWebhooks(leadRecord, triage)
+
     const successPayload = {
       ok: true,
       referenceId,
       routingQueue,
       triageScore: triage.score,
+      leadTier: triage.leadTier,
+      estimatedDealValue: triage.estimatedDealValue,
+      recommendedAction: triage.recommendedAction,
     }
 
     if (idempotencyKey) {
@@ -370,7 +440,6 @@ export default async function handler(req, res) {
 
     return res.status(200).json(successPayload)
   } catch (err) {
-    // 4. GLOBAL ERROR HANDLER
     console.error('[LEAD_CAPTURE_ERROR]', err)
     await triggerAlertWebhook('POST /api/lead-capture', err.message || 'Unknown error')
     return res.status(500).json({
