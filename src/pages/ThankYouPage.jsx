@@ -3,10 +3,10 @@ import { Link, useLocation } from '../lib/router'
 import { SITE_CONFIG } from '../data/siteConfig'
 
 const AVAILABILITY_WINDOWS = [
+  { id: 'all-day', label: 'All day (Flexible)' },
   { id: 'morning', label: 'Morning (08:30 – 12:00)' },
-  { id: 'midday', label: 'Midday (12:00 – 14:30)' },
-  { id: 'afternoon', label: 'Afternoon (14:30 – 17:30)' },
-  { id: 'evening', label: 'Evening (17:30 – 19:30)' },
+  { id: 'afternoon', label: 'Afternoon (12:00 – 17:00)' },
+  { id: 'evening', label: 'Evening (17:00 – 19:30)' },
 ]
 
 const MAX_SELECTED_WINDOWS = 2
@@ -16,29 +16,23 @@ export default function ThankYouPage() {
   const referenceId = state?.referenceId || 'DEMO-REF-PENDING'
   const eircode = state?.eircode || '[Eircode Submitted]'
 
-  const [selectedWindowIds, setSelectedWindowIds] = useState([AVAILABILITY_WINDOWS[2].id])
+  const [selectedWindowIds, setSelectedWindowIds] = useState([AVAILABILITY_WINDOWS[0].id])
   const [saved, setSaved] = useState(false)
-  const [selectionHint, setSelectionHint] = useState('')
 
   const selectedWindows = AVAILABILITY_WINDOWS.filter((w) => selectedWindowIds.includes(w.id))
-  const primaryWindow = selectedWindows[0] || AVAILABILITY_WINDOWS[2]
+  const primaryWindow = selectedWindows[0] || AVAILABILITY_WINDOWS[0]
 
   const toggleWindow = (windowId) => {
     setSaved(false)
-    setSelectionHint('')
 
     setSelectedWindowIds((prev) => {
       if (prev.includes(windowId)) {
-        if (prev.length === 1) {
-          setSelectionHint('Please keep at least one availability window selected.')
-          return prev
-        }
+        if (prev.length === 1) return prev
         return prev.filter((id) => id !== windowId)
       }
 
       if (prev.length >= MAX_SELECTED_WINDOWS) {
-        setSelectionHint(`You can select up to ${MAX_SELECTED_WINDOWS} availability windows.`)
-        return prev
+        return [...prev.slice(1), windowId]
       }
 
       return [...prev, windowId]
@@ -46,14 +40,14 @@ export default function ThankYouPage() {
   }
 
   const downloadCalendarInvite = () => {
-    const allLabels = selectedWindows.map((w) => w.label).join(' | ')
+    const allLabels = selectedWindows.map((w) => w.label).join(' · ')
     const icsContent = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
       'PRODID:-//Emerald Grid Solar//Callback Availability//EN',
       'BEGIN:VEVENT',
       `UID:${referenceId}@emeraldgridsolar-demo.ie`,
-      `SUMMARY:Solar Callback Window (${eircode})`,
+      `SUMMARY:Solar Callback (${eircode})`,
       `DESCRIPTION:Reference: ${referenceId} | Preferred Availability: ${allLabels}`,
       'END:VEVENT',
       'END:VCALENDAR',
@@ -98,16 +92,17 @@ export default function ThankYouPage() {
               When Are You Best Reachable?
             </h2>
             <span className="text-xs font-bold text-slate-600 tabular-nums">
-              {selectedWindows.length} of {MAX_SELECTED_WINDOWS} selected
+              Up to {MAX_SELECTED_WINDOWS} options ({selectedWindows.length}/{MAX_SELECTED_WINDOWS} active)
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-600">
-            Select up to two times that suit you best — our team will get in touch within your preferred window.
+            Pick up to two times that suit you best. Your first selection is treated as your main preference.
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {AVAILABILITY_WINDOWS.map((win) => {
               const isSelected = selectedWindowIds.includes(win.id)
+              const isPrimary = primaryWindow.id === win.id && isSelected
               return (
                 <button
                   key={win.id}
@@ -120,15 +115,16 @@ export default function ThankYouPage() {
                       : 'border-slate-300 bg-white text-[#1E293B] hover:border-[#1E293B]'
                   }`}
                 >
-                  {win.label}
+                  <span>{win.label}</span>
+                  {isPrimary && (
+                    <span className="ml-2 rounded-sm bg-emerald-200 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-[#047857]">
+                      Main
+                    </span>
+                  )}
                 </button>
               )
             })}
           </div>
-
-          {selectionHint && (
-            <p className="mt-2.5 text-xs font-semibold text-[#9A3412]">{selectionHint}</p>
-          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
@@ -149,7 +145,7 @@ export default function ThankYouPage() {
 
           {saved && (
             <p className="mt-3 rounded-sm border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950">
-              Preferred reachability: {selectedWindows.map((w) => w.label).join(' · ')} (Primary: {primaryWindow.label})
+              Saved: {selectedWindows.map((w) => w.label).join(' · ')}
             </p>
           )}
         </div>
